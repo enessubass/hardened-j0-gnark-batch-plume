@@ -118,10 +118,11 @@ GOPROXY=off go test -v -timeout 30m -run TestRef4HardenedCVEAndBatchPLUMEFullSui
 ## Citation
 
 ```bibtex
-@misc{hardened_j0_gnark_batch_plume_2026,
+@misc{subas2026hardenedj0plume,
   title  = {{CVE}-Hardened \texttt{secp256k1} {ECDSA} and {Poseidon2} {GLV-RLC} {Batch-PLUME} Circuits on \texttt{BN254} in \texttt{gnark} with Universal Five-Curve $j=0$ Hash-to-Curve},
-  author = {Anonymous Authors},
+  author = {Enes Subas},
   year   = {2026},
-  note   = {Artifact: \texttt{repo4\_hardened\_j0\_gnark\_batch\_plume} (gnark v0.16.5 + pure Lean 4.36.0)}
+  howpublished = {\url{https://github.com/enessubass/hardened-j0-gnark-batch-plume}},
+  note   = {gnark v0.16.5 + pure Lean 4.36.0 artifact (49 audited public / 63 total theorems)}
 }
 ```
