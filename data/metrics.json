@@ -1,0 +1,1242 @@
+{
+  "timestamp_utc": "2026-12-09T20:49:08Z",
+  "gnark_version": "v0.16.5",
+  "host_curve": "BN254",
+  "prior_art_citation": "L. Eagen, Y. El Housni, G. Masson, T. Piellard, 'Efficient Elliptic Curve Operations in SNARKs via 4D Fake-GLV', IACR ePrint 2025/933 (LATINCRYPT 2025)",
+  "cve_2025_57801_bypass_confirmed_on_unhardened": true,
+  "hardening_overhead": {
+    "unhardened_r1cs": 119360,
+    "hardened_std_r1cs": 121257,
+    "hardened_low_s_r1cs": 121256,
+    "hardened_low_s_implicit_y_r1cs": 101429,
+    "delta_std_r1cs": 1897,
+    "delta_std_r1cs_pct": 1.59,
+    "delta_low_s_r1cs": 1896,
+    "delta_low_s_r1cs_pct": 1.59,
+    "unhardened_plonk": 468871,
+    "hardened_std_plonk": 472526,
+    "hardened_low_s_plonk": 472524,
+    "hardened_low_s_implicit_y_plonk": 396564,
+    "delta_std_plonk": 3655,
+    "delta_std_plonk_pct": 0.78,
+    "delta_low_s_plonk": 3653,
+    "delta_low_s_plonk_pct": 0.78
+  },
+  "ecdsa_benchmarks": [
+    {
+      "name": "Gnark_ECDSA_Complete",
+      "mode": "0<s<n (No Low-S)",
+      "notes": "gnark v0.16.5 yerleşik Complete (Comb + 4D + ToBitsCanonical)",
+      "r1cs_groth16": {
+        "constraints": 183544,
+        "public_vars": 21,
+        "secret_vars": 0,
+        "compile_ms": 570.06,
+        "setup_ms": 26735.06,
+        "prove_ms": 1500.48,
+        "verify_ms": 1.98,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 687273,
+        "public_vars": 20,
+        "secret_vars": 0,
+        "compile_ms": 444.18,
+        "setup_ms": 3762.95,
+        "prove_ms": 17451.9,
+        "verify_ms": 2.13,
+        "verified": true
+      }
+    },
+    {
+      "name": "Gnark_ECDSA_Incomplete",
+      "mode": "0<s<n (No Low-S)",
+      "notes": "gnark v0.16.5 yerleşik Incomplete (130-bit klasik GLV)",
+      "r1cs_groth16": {
+        "constraints": 153408,
+        "public_vars": 21,
+        "secret_vars": 0,
+        "compile_ms": 290.75,
+        "setup_ms": 24203.21,
+        "prove_ms": 1334.39,
+        "verify_ms": 3.04,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 566166,
+        "public_vars": 20,
+        "secret_vars": 0,
+        "compile_ms": 307.25,
+        "setup_ms": 3699.39,
+        "prove_ms": 17619.74,
+        "verify_ms": 2.85,
+        "verified": true
+      }
+    },
+    {
+      "name": "ECDSA_4D_Unhardened_Orig4",
+      "mode": "Unhardened (CVE-2025-57801 açık!)",
+      "notes": "orig4 referansı: SigS <= n-1 / Low-S yok",
+      "r1cs_groth16": {
+        "constraints": 119360,
+        "public_vars": 21,
+        "secret_vars": 9,
+        "compile_ms": 290.7,
+        "setup_ms": 17025.58,
+        "prove_ms": 1084.65,
+        "verify_ms": 4.23,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 468871,
+        "public_vars": 20,
+        "secret_vars": 9,
+        "compile_ms": 325.88,
+        "setup_ms": 2270.73,
+        "prove_ms": 10140.25,
+        "verify_ms": 4,
+        "verified": true
+      }
+    },
+    {
+      "name": "ECDSA_4D_Hardened_Standard_ExplicitY",
+      "mode": "0<s<=n-1 + GHSA Canonical",
+      "notes": "CVE-2025-57801 (s+n kapalı) + GHSA-7fx8-hmgc-82jp + wrap-around kapalı",
+      "r1cs_groth16": {
+        "constraints": 121257,
+        "public_vars": 21,
+        "secret_vars": 9,
+        "compile_ms": 348.77,
+        "setup_ms": 18703.72,
+        "prove_ms": 1010.3,
+        "verify_ms": 4.41,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 472526,
+        "public_vars": 20,
+        "secret_vars": 9,
+        "compile_ms": 320.91,
+        "setup_ms": 2099.62,
+        "prove_ms": 8726.22,
+        "verify_ms": 5.06,
+        "verified": true
+      }
+    },
+    {
+      "name": "ECDSA_4D_Hardened_LowS_ExplicitY",
+      "mode": "BIP-62/EIP-2 Low-S + GHSA Canonical",
+      "notes": "0<s<=(n-1)/2 + s+n & High-S malleability kapalı + GHSA kapalı",
+      "r1cs_groth16": {
+        "constraints": 121256,
+        "public_vars": 21,
+        "secret_vars": 9,
+        "compile_ms": 322.14,
+        "setup_ms": 13089.62,
+        "prove_ms": 529.08,
+        "verify_ms": 1.87,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 472524,
+        "public_vars": 20,
+        "secret_vars": 9,
+        "compile_ms": 239.89,
+        "setup_ms": 1320.97,
+        "prove_ms": 5030.91,
+        "verify_ms": 1.62,
+        "verified": true
+      }
+    },
+    {
+      "name": "ECDSA_4D_Hardened_LowS_ImplicitY",
+      "mode": "BIP-62/EIP-2 Low-S + GHSA + Implicit-Y",
+      "notes": "Tam zırhlı + j=0 AssertEvalIsZero örtük-y 65-bit 4D Fake-GLV rekoru!",
+      "r1cs_groth16": {
+        "constraints": 101429,
+        "public_vars": 21,
+        "secret_vars": 9,
+        "compile_ms": 268.94,
+        "setup_ms": 8893.48,
+        "prove_ms": 469.17,
+        "verify_ms": 1.97,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 396564,
+        "public_vars": 20,
+        "secret_vars": 9,
+        "compile_ms": 200.44,
+        "setup_ms": 1275.96,
+        "prove_ms": 5071.52,
+        "verify_ms": 1.56,
+        "verified": true
+      }
+    }
+  ],
+  "soundness_passed": 8,
+  "soundness_total": 8,
+  "soundness_cases": [
+    {
+      "id": 1,
+      "name": "SigS_Zero_Rejected",
+      "advisory": "ECDSA / CVE-2025-57801",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "s = 0 tanığı sSafe payda korumasıyla hint paniğine düşmeden doğrudan sIsZero == 0 kısıtında reddedildi."
+    },
+    {
+      "id": 2,
+      "name": "SigR_Zero_Rejected",
+      "advisory": "ECDSA / CVE-2025-57801",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "r = 0 tanığı rIsZero == 0 kısıtında reddedildi."
+    },
+    {
+      "id": 3,
+      "name": "CVE_2025_57801_NonReduced_And_HighS_Rejected",
+      "advisory": "CVE-2025-57801 + BIP-62/EIP-2",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "Hem ham 4x64-bit indirgenmemiş SigS = s + n hem geçerli High-S malleable imza (r, n - s, -R) reddedildi."
+    },
+    {
+      "id": 4,
+      "name": "GHSA_7fx8_OffCurve_Hinted_R_Rejected",
+      "advisory": "GHSA-7fx8-hmgc-82jp",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "Eğri-dışı tanık R = (R.X, R.Y + 1) assertCanonicalPoint(&c.R) tarafından reddedildi."
+    },
+    {
+      "id": 5,
+      "name": "GHSA_7fx8_OffCurve_PK_And_Infinity_Rejected",
+      "advisory": "GHSA-7fx8-hmgc-82jp",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "Hem eğri-dışı PK = (PK.X, PK.Y + 1) hem sonsuzluk temsili PK = (0, 0) reddedildi."
+    },
+    {
+      "id": 6,
+      "name": "Wrong_ROverflow_Bit_Rejected",
+      "advisory": "Canonical R.X Bijection",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "Yanlış ROverflow = 1 - actualOverflow biti assertRxEqRHardened tarafından reddedildi."
+    },
+    {
+      "id": 7,
+      "name": "Forged_Msg_Plus_1_Rejected",
+      "advisory": "ECDSA Soundness",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "Sahte mesaj Msg + 1 ile 4D Fake-GLV doğrulama denklemi reddedildi."
+    },
+    {
+      "id": 8,
+      "name": "Forged_BatchPLUME_Nullifier_Nk_Rejected",
+      "advisory": "Batch-PLUME Soundness",
+      "rejected_r1cs": true,
+      "rejected_plonk": true,
+      "passed": true,
+      "details": "Sahte eğri-üzerinde nullifier N_{k-1} := N_0 hem Paylaşımlı-4D hem Poseidon2 GLV-RLC Tek-4D devrelerinde R1CS ve PLONK tarafından reddedildi."
+    }
+  ],
+  "batch_plume_benchmarks": [
+    {
+      "k": 1,
+      "variant": "Baseline_Complete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 standart Complete ScalarMul + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 185544,
+        "public_vars": 21,
+        "secret_vars": 4,
+        "compile_ms": 377.35,
+        "setup_ms": 16404.78,
+        "prove_ms": 838.25,
+        "verify_ms": 1.94,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 695372,
+        "public_vars": 20,
+        "secret_vars": 4,
+        "compile_ms": 352.91,
+        "setup_ms": 2335.57,
+        "prove_ms": 10400.29,
+        "verify_ms": 1.64,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 185544,
+      "plonk_per_nullifier": 695372,
+      "r1cs_vs_baseline_complete_pct": 0,
+      "plonk_vs_baseline_complete_pct": 0,
+      "r1cs_vs_baseline_incomplete_pct": 78.91,
+      "plonk_vs_baseline_incomplete_pct": 71.67
+    },
+    {
+      "k": 1,
+      "variant": "Baseline_Incomplete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 Incomplete ScalarMul (implicit-y) + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 103708,
+        "public_vars": 21,
+        "secret_vars": 4,
+        "compile_ms": 244.99,
+        "setup_ms": 12209.96,
+        "prove_ms": 839.62,
+        "verify_ms": 5.3,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 405072,
+        "public_vars": 20,
+        "secret_vars": 4,
+        "compile_ms": 271.03,
+        "setup_ms": 2073.45,
+        "prove_ms": 8958.43,
+        "verify_ms": 2.12,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 103708,
+      "plonk_per_nullifier": 405072,
+      "r1cs_vs_baseline_complete_pct": -44.11,
+      "plonk_vs_baseline_complete_pct": -41.75,
+      "r1cs_vs_baseline_incomplete_pct": 0,
+      "plonk_vs_baseline_incomplete_pct": 0
+    },
+    {
+      "k": 1,
+      "variant": "Shared4D_ImplicitY",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "Tek paylaşımlı SK 4D ayrıştırma + K× 65-bit Implicit-Y 4D + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 104261,
+        "public_vars": 21,
+        "secret_vars": 4,
+        "compile_ms": 366.78,
+        "setup_ms": 14996.28,
+        "prove_ms": 862.32,
+        "verify_ms": 3.48,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 406302,
+        "public_vars": 20,
+        "secret_vars": 4,
+        "compile_ms": 216.9,
+        "setup_ms": 2134.01,
+        "prove_ms": 9139.3,
+        "verify_ms": 2.15,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 104261,
+      "plonk_per_nullifier": 406302,
+      "r1cs_vs_baseline_complete_pct": -43.81,
+      "plonk_vs_baseline_complete_pct": -41.57,
+      "r1cs_vs_baseline_incomplete_pct": 0.53,
+      "plonk_vs_baseline_incomplete_pct": 0.3
+    },
+    {
+      "k": 2,
+      "variant": "Baseline_Complete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 standart Complete ScalarMul + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 348602,
+        "public_vars": 33,
+        "secret_vars": 4,
+        "compile_ms": 820.4,
+        "setup_ms": 53574,
+        "prove_ms": 2851.92,
+        "verify_ms": 4.51,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 1227354,
+        "public_vars": 32,
+        "secret_vars": 4,
+        "compile_ms": 821.05,
+        "setup_ms": 9584.25,
+        "prove_ms": 34905.69,
+        "verify_ms": 2.25,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 174301,
+      "plonk_per_nullifier": 613677,
+      "r1cs_vs_baseline_complete_pct": 0,
+      "plonk_vs_baseline_complete_pct": 0,
+      "r1cs_vs_baseline_incomplete_pct": 88.51,
+      "plonk_vs_baseline_incomplete_pct": 73.48
+    },
+    {
+      "k": 2,
+      "variant": "Baseline_Incomplete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 Incomplete ScalarMul (implicit-y) + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 184928,
+        "public_vars": 33,
+        "secret_vars": 4,
+        "compile_ms": 403.49,
+        "setup_ms": 26983.45,
+        "prove_ms": 1579.14,
+        "verify_ms": 3.75,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 707508,
+        "public_vars": 32,
+        "secret_vars": 4,
+        "compile_ms": 599.5,
+        "setup_ms": 4341.46,
+        "prove_ms": 17666.13,
+        "verify_ms": 2.7,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 92464,
+      "plonk_per_nullifier": 353754,
+      "r1cs_vs_baseline_complete_pct": -46.95,
+      "plonk_vs_baseline_complete_pct": -42.36,
+      "r1cs_vs_baseline_incomplete_pct": 0,
+      "plonk_vs_baseline_incomplete_pct": 0
+    },
+    {
+      "k": 2,
+      "variant": "Shared4D_ImplicitY",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "Tek paylaşımlı SK 4D ayrıştırma + K× 65-bit Implicit-Y 4D + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 184582,
+        "public_vars": 33,
+        "secret_vars": 4,
+        "compile_ms": 495.2,
+        "setup_ms": 26379.26,
+        "prove_ms": 1516.44,
+        "verify_ms": 2.08,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 705511,
+        "public_vars": 32,
+        "secret_vars": 4,
+        "compile_ms": 370.08,
+        "setup_ms": 3721.3,
+        "prove_ms": 17394.62,
+        "verify_ms": 2.14,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 92291,
+      "plonk_per_nullifier": 352755.5,
+      "r1cs_vs_baseline_complete_pct": -47.05,
+      "plonk_vs_baseline_complete_pct": -42.52,
+      "r1cs_vs_baseline_incomplete_pct": -0.19,
+      "plonk_vs_baseline_incomplete_pct": -0.28
+    },
+    {
+      "k": 2,
+      "variant": "RLC_GLV64_Single4D",
+      "soundness_model": "Fiat-Shamir Poseidon2 ROM (<= 2^-128)",
+      "notes": "64-bit GLV-RLC (128-bit güvenlik, sıfır i=0 düzeltmesi) + TEK 65-bit 4D Fake-GLV + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 246025,
+        "public_vars": 33,
+        "secret_vars": 4,
+        "compile_ms": 554.21,
+        "setup_ms": 33602.97,
+        "prove_ms": 1416.25,
+        "verify_ms": 1.99,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 930916,
+        "public_vars": 32,
+        "secret_vars": 4,
+        "compile_ms": 477.08,
+        "setup_ms": 3500.67,
+        "prove_ms": 11360.74,
+        "verify_ms": 1.64,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 123012.5,
+      "plonk_per_nullifier": 465458,
+      "r1cs_vs_baseline_complete_pct": -29.43,
+      "plonk_vs_baseline_complete_pct": -24.15,
+      "r1cs_vs_baseline_incomplete_pct": 33.04,
+      "plonk_vs_baseline_incomplete_pct": 31.58
+    },
+    {
+      "k": 4,
+      "variant": "Baseline_Complete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 standart Complete ScalarMul + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 626190,
+        "public_vars": 57,
+        "secret_vars": 4,
+        "compile_ms": 1125.67,
+        "setup_ms": 61724.28,
+        "prove_ms": 5093.66,
+        "verify_ms": 2.75,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 2189794,
+        "public_vars": 56,
+        "secret_vars": 4,
+        "compile_ms": 1318.96,
+        "setup_ms": 14598.99,
+        "prove_ms": 69414.44,
+        "verify_ms": 5.29,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 156547.5,
+      "plonk_per_nullifier": 547448.5,
+      "r1cs_vs_baseline_complete_pct": 0,
+      "plonk_vs_baseline_complete_pct": 0,
+      "r1cs_vs_baseline_incomplete_pct": 80.27,
+      "plonk_vs_baseline_incomplete_pct": 75.53
+    },
+    {
+      "k": 4,
+      "variant": "Baseline_Incomplete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 Incomplete ScalarMul (implicit-y) + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 347367,
+        "public_vars": 57,
+        "secret_vars": 4,
+        "compile_ms": 1096.95,
+        "setup_ms": 38464.63,
+        "prove_ms": 1571.91,
+        "verify_ms": 1.93,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 1247539,
+        "public_vars": 56,
+        "secret_vars": 4,
+        "compile_ms": 682.79,
+        "setup_ms": 4465.69,
+        "prove_ms": 19154.46,
+        "verify_ms": 1.58,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 86841.75,
+      "plonk_per_nullifier": 311884.75,
+      "r1cs_vs_baseline_complete_pct": -44.53,
+      "plonk_vs_baseline_complete_pct": -43.03,
+      "r1cs_vs_baseline_incomplete_pct": 0,
+      "plonk_vs_baseline_incomplete_pct": 0
+    },
+    {
+      "k": 4,
+      "variant": "Shared4D_ImplicitY",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "Tek paylaşımlı SK 4D ayrıştırma + K× 65-bit Implicit-Y 4D + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 345226,
+        "public_vars": 57,
+        "secret_vars": 4,
+        "compile_ms": 755.04,
+        "setup_ms": 42961.71,
+        "prove_ms": 2742.58,
+        "verify_ms": 3.12,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 1239836,
+        "public_vars": 56,
+        "secret_vars": 4,
+        "compile_ms": 847.95,
+        "setup_ms": 7219.26,
+        "prove_ms": 35135.31,
+        "verify_ms": 4.52,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 86306.5,
+      "plonk_per_nullifier": 309959,
+      "r1cs_vs_baseline_complete_pct": -44.87,
+      "plonk_vs_baseline_complete_pct": -43.38,
+      "r1cs_vs_baseline_incomplete_pct": -0.62,
+      "plonk_vs_baseline_incomplete_pct": -0.62
+    },
+    {
+      "k": 4,
+      "variant": "RLC_GLV64_Single4D",
+      "soundness_model": "Fiat-Shamir Poseidon2 ROM (<= 2^-128)",
+      "notes": "64-bit GLV-RLC (128-bit güvenlik, sıfır i=0 düzeltmesi) + TEK 65-bit 4D Fake-GLV + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 333373,
+        "public_vars": 57,
+        "secret_vars": 4,
+        "compile_ms": 732.23,
+        "setup_ms": 49051.35,
+        "prove_ms": 2668.27,
+        "verify_ms": 3.84,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 1178162,
+        "public_vars": 56,
+        "secret_vars": 4,
+        "compile_ms": 762.19,
+        "setup_ms": 7200.1,
+        "prove_ms": 33115.87,
+        "verify_ms": 2.11,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 83343.25,
+      "plonk_per_nullifier": 294540.5,
+      "r1cs_vs_baseline_complete_pct": -46.76,
+      "plonk_vs_baseline_complete_pct": -46.2,
+      "r1cs_vs_baseline_incomplete_pct": -4.03,
+      "plonk_vs_baseline_incomplete_pct": -5.56
+    },
+    {
+      "k": 8,
+      "variant": "Baseline_Complete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 standart Complete ScalarMul + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 1174022,
+        "public_vars": 105,
+        "secret_vars": 4,
+        "compile_ms": 2787.45,
+        "setup_ms": 145020.34,
+        "prove_ms": 5162.5,
+        "verify_ms": 2.01,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 4114674,
+        "public_vars": 104,
+        "secret_vars": 4,
+        "compile_ms": 2714.08,
+        "setup_ms": 9243.46,
+        "prove_ms": 41081.58,
+        "verify_ms": 2.43,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 146752.75,
+      "plonk_per_nullifier": 514334.25,
+      "r1cs_vs_baseline_complete_pct": 0,
+      "plonk_vs_baseline_complete_pct": 0,
+      "r1cs_vs_baseline_incomplete_pct": 88.6,
+      "plonk_vs_baseline_incomplete_pct": 84.5
+    },
+    {
+      "k": 8,
+      "variant": "Baseline_Incomplete",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "gnark v0.16.5 Incomplete ScalarMul (implicit-y) + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 622494,
+        "public_vars": 105,
+        "secret_vars": 4,
+        "compile_ms": 1645.62,
+        "setup_ms": 56152.38,
+        "prove_ms": 2896.56,
+        "verify_ms": 1.99,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 2230163,
+        "public_vars": 104,
+        "secret_vars": 4,
+        "compile_ms": 1251.9,
+        "setup_ms": 7753.14,
+        "prove_ms": 38819.86,
+        "verify_ms": 1.78,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 77811.75,
+      "plonk_per_nullifier": 278770.38,
+      "r1cs_vs_baseline_complete_pct": -46.98,
+      "plonk_vs_baseline_complete_pct": -45.8,
+      "r1cs_vs_baseline_incomplete_pct": 0,
+      "plonk_vs_baseline_incomplete_pct": 0
+    },
+    {
+      "k": 8,
+      "variant": "Shared4D_ImplicitY",
+      "soundness_model": "Deterministik (0 hata)",
+      "notes": "Tek paylaşımlı SK 4D ayrıştırma + K× 65-bit Implicit-Y 4D + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 617274,
+        "public_vars": 105,
+        "secret_vars": 4,
+        "compile_ms": 1887.19,
+        "setup_ms": 56544.36,
+        "prove_ms": 2813.9,
+        "verify_ms": 2.57,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 2210984,
+        "public_vars": 104,
+        "secret_vars": 4,
+        "compile_ms": 1644.84,
+        "setup_ms": 7919.97,
+        "prove_ms": 37339.06,
+        "verify_ms": 1.75,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 77159.25,
+      "plonk_per_nullifier": 276373,
+      "r1cs_vs_baseline_complete_pct": -47.42,
+      "plonk_vs_baseline_complete_pct": -46.27,
+      "r1cs_vs_baseline_incomplete_pct": -0.84,
+      "plonk_vs_baseline_incomplete_pct": -0.86
+    },
+    {
+      "k": 8,
+      "variant": "RLC_GLV64_Single4D",
+      "soundness_model": "Fiat-Shamir Poseidon2 ROM (<= 2^-128)",
+      "notes": "64-bit GLV-RLC (128-bit güvenlik, sıfır i=0 düzeltmesi) + TEK 65-bit 4D Fake-GLV + Vélu H2C",
+      "r1cs_groth16": {
+        "constraints": 498611,
+        "public_vars": 105,
+        "secret_vars": 4,
+        "compile_ms": 989.21,
+        "setup_ms": 39661.65,
+        "prove_ms": 1886.33,
+        "verify_ms": 2.1,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 1663094,
+        "public_vars": 104,
+        "secret_vars": 4,
+        "compile_ms": 1306.06,
+        "setup_ms": 4560.64,
+        "prove_ms": 19037.9,
+        "verify_ms": 1.74,
+        "verified": true
+      },
+      "r1cs_per_nullifier": 62326.38,
+      "plonk_per_nullifier": 207886.75,
+      "r1cs_vs_baseline_complete_pct": -57.53,
+      "plonk_vs_baseline_complete_pct": -59.58,
+      "r1cs_vs_baseline_incomplete_pct": -19.9,
+      "plonk_vs_baseline_incomplete_pct": -25.43
+    }
+  ],
+  "formula_benchmarks": [
+    {
+      "name": "Standart j=0 Afin İkileme ([2]P)",
+      "domain": "native_BN254Fr",
+      "steps": 32,
+      "bits_per_step": 1,
+      "r1cs_groth16": {
+        "constraints": 162,
+        "public_vars": 3,
+        "secret_vars": 2,
+        "compile_ms": 0.62,
+        "setup_ms": 14.58,
+        "prove_ms": 2.87,
+        "verify_ms": 1.07,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 258,
+        "public_vars": 2,
+        "secret_vars": 2,
+        "compile_ms": 0.94,
+        "setup_ms": 5.49,
+        "prove_ms": 13.85,
+        "verify_ms": 1.43,
+        "verified": true
+      },
+      "r1cs_per_step": 5.063,
+      "r1cs_per_bit": 5.063,
+      "plonk_per_step": 8.063,
+      "plonk_per_bit": 8.063,
+      "general_scalar_mul_capable": true,
+      "notes": "4 R1CS kısıtı/adım (en kompakt genel ikileme)"
+    },
+    {
+      "name": "Kiriş-t (y-Kesişimi t=y-λx) İkileme",
+      "domain": "native_BN254Fr",
+      "steps": 32,
+      "bits_per_step": 1,
+      "r1cs_groth16": {
+        "constraints": 194,
+        "public_vars": 3,
+        "secret_vars": 2,
+        "compile_ms": 0.38,
+        "setup_ms": 13.76,
+        "prove_ms": 2.69,
+        "verify_ms": 0.94,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 290,
+        "public_vars": 2,
+        "secret_vars": 2,
+        "compile_ms": 0.57,
+        "setup_ms": 4.63,
+        "prove_ms": 12.74,
+        "verify_ms": 1.55,
+        "verified": true
+      },
+      "r1cs_per_step": 6.063,
+      "r1cs_per_bit": 6.063,
+      "plonk_per_step": 9.063,
+      "plonk_per_bit": 9.063,
+      "general_scalar_mul_capable": true,
+      "notes": "t=y-λx + y3=-λx3-t ayrı çarpım istediği için standart ikilemeden +1 R1CS/adım pahalı"
+    },
+    {
+      "name": "Sütun-3 Kiriş-t + Kübik (x²x₃=t²-B)",
+      "domain": "native_BN254Fr",
+      "steps": 32,
+      "bits_per_step": 1,
+      "r1cs_groth16": {
+        "constraints": 290,
+        "public_vars": 3,
+        "secret_vars": 2,
+        "compile_ms": 0.99,
+        "setup_ms": 21.6,
+        "prove_ms": 5.07,
+        "verify_ms": 0.95,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 418,
+        "public_vars": 2,
+        "secret_vars": 2,
+        "compile_ms": 0.57,
+        "setup_ms": 5.5,
+        "prove_ms": 13.91,
+        "verify_ms": 1.57,
+        "verified": true
+      },
+      "r1cs_per_step": 9.063,
+      "r1cs_per_bit": 9.063,
+      "plonk_per_step": 13.063,
+      "plonk_per_bit": 13.063,
+      "general_scalar_mul_capable": true,
+      "notes": "Sütun-3 x²x₃=t²-B ekstra kübik sertifikası (+2 R1CS/adım ek yük)"
+    },
+    {
+      "name": "Doğrudan y-Only [√-3] Endomorfizması",
+      "domain": "native_BN254Fr",
+      "steps": 32,
+      "bits_per_step": 0.792,
+      "r1cs_groth16": {
+        "constraints": 129,
+        "public_vars": 2,
+        "secret_vars": 1,
+        "compile_ms": 0.15,
+        "setup_ms": 11.01,
+        "prove_ms": 2.54,
+        "verify_ms": 0.95,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 193,
+        "public_vars": 1,
+        "secret_vars": 1,
+        "compile_ms": 0.2,
+        "setup_ms": 3.72,
+        "prove_ms": 8.79,
+        "verify_ms": 1.6,
+        "verified": true
+      },
+      "r1cs_per_step": 4.031,
+      "r1cs_per_bit": 5.087,
+      "plonk_per_step": 6.031,
+      "plonk_per_bit": 7.611,
+      "general_scalar_mul_capable": false,
+      "notes": "Sadece 3 R1CS/adım (3.786/bit)! Ancak y-only olduğu için genel nokta toplama yapılamaz."
+    },
+    {
+      "name": "y-Only İkileme (y⁴+18By²-27B²)/(8y³)",
+      "domain": "native_BN254Fr",
+      "steps": 32,
+      "bits_per_step": 1,
+      "r1cs_groth16": {
+        "constraints": 161,
+        "public_vars": 2,
+        "secret_vars": 1,
+        "compile_ms": 0.65,
+        "setup_ms": 12.6,
+        "prove_ms": 3.69,
+        "verify_ms": 0.99,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 225,
+        "public_vars": 1,
+        "secret_vars": 1,
+        "compile_ms": 0.18,
+        "setup_ms": 3.72,
+        "prove_ms": 9.09,
+        "verify_ms": 1.45,
+        "verified": true
+      },
+      "r1cs_per_step": 5.031,
+      "r1cs_per_bit": 5.031,
+      "plonk_per_step": 7.031,
+      "plonk_per_bit": 7.031,
+      "general_scalar_mul_capable": false,
+      "notes": "4 R1CS/adım (afin ikileme ile eşit), ama x-koordinatı yok (genel toplama yapılamaz)."
+    },
+    {
+      "name": "Doğrudan j=0 Afin Üçleme ([3]P)",
+      "domain": "native_BN254Fr",
+      "steps": 32,
+      "bits_per_step": 1.585,
+      "r1cs_groth16": {
+        "constraints": 258,
+        "public_vars": 3,
+        "secret_vars": 2,
+        "compile_ms": 0.91,
+        "setup_ms": 21.87,
+        "prove_ms": 3.9,
+        "verify_ms": 0.94,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 482,
+        "public_vars": 2,
+        "secret_vars": 2,
+        "compile_ms": 0.7,
+        "setup_ms": 4.78,
+        "prove_ms": 14.05,
+        "verify_ms": 1.99,
+        "verified": true
+      },
+      "r1cs_per_step": 8.063,
+      "r1cs_per_bit": 5.087,
+      "plonk_per_step": 15.063,
+      "plonk_per_bit": 9.503,
+      "general_scalar_mul_capable": true,
+      "notes": "6 R1CS/adım => 3.786 R1CS/bit! Genel (x,y) aritmetikte bit başına EN UCUZ adım!"
+    },
+    {
+      "name": "Emulated Standart j=0 Afin İkileme",
+      "domain": "emulated_secp256k1Fp",
+      "steps": 1,
+      "bits_per_step": 1,
+      "r1cs_groth16": {
+        "constraints": 1189,
+        "public_vars": 9,
+        "secret_vars": 8,
+        "compile_ms": 3.41,
+        "setup_ms": 157.18,
+        "prove_ms": 17.18,
+        "verify_ms": 1.97,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 4692,
+        "public_vars": 8,
+        "secret_vars": 8,
+        "compile_ms": 4.3,
+        "setup_ms": 38.76,
+        "prove_ms": 116.09,
+        "verify_ms": 1.59,
+        "verified": true
+      },
+      "r1cs_per_step": 1189,
+      "r1cs_per_bit": 1189,
+      "plonk_per_step": 4692,
+      "plonk_per_bit": 4692,
+      "general_scalar_mul_capable": true,
+      "notes": "Emulated 4×64-bit secp256k1 Fp üzerinde 1 afin ikileme"
+    },
+    {
+      "name": "Emulated Sütun-3 Kiriş-t + Kübik",
+      "domain": "emulated_secp256k1Fp",
+      "steps": 1,
+      "bits_per_step": 1,
+      "r1cs_groth16": {
+        "constraints": 1722,
+        "public_vars": 9,
+        "secret_vars": 8,
+        "compile_ms": 4.64,
+        "setup_ms": 216.84,
+        "prove_ms": 20.97,
+        "verify_ms": 2.13,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 6941,
+        "public_vars": 8,
+        "secret_vars": 8,
+        "compile_ms": 4.51,
+        "setup_ms": 41.48,
+        "prove_ms": 118.17,
+        "verify_ms": 1.76,
+        "verified": true
+      },
+      "r1cs_per_step": 1722,
+      "r1cs_per_bit": 1722,
+      "plonk_per_step": 6941,
+      "plonk_per_bit": 6941,
+      "general_scalar_mul_capable": true,
+      "notes": "Emulated alanda t=y-λx + x²x₃=t²-B ekstra emulated Mul maliyeti"
+    },
+    {
+      "name": "Emulated y-Only [√-3] Endomorfizması",
+      "domain": "emulated_secp256k1Fp",
+      "steps": 1,
+      "bits_per_step": 0.792,
+      "r1cs_groth16": {
+        "constraints": 1084,
+        "public_vars": 5,
+        "secret_vars": 4,
+        "compile_ms": 2.47,
+        "setup_ms": 144.13,
+        "prove_ms": 15.22,
+        "verify_ms": 1.9,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 4236,
+        "public_vars": 4,
+        "secret_vars": 4,
+        "compile_ms": 3.74,
+        "setup_ms": 36.47,
+        "prove_ms": 110.7,
+        "verify_ms": 1.89,
+        "verified": true
+      },
+      "r1cs_per_step": 1084,
+      "r1cs_per_bit": 1367.856,
+      "plonk_per_step": 4236,
+      "plonk_per_bit": 5345.237,
+      "general_scalar_mul_capable": false,
+      "notes": "Emulated alanda 1 y-only [√-3] adımı (sadece y)"
+    },
+    {
+      "name": "Emulated y-Only İkileme y(2P)",
+      "domain": "emulated_secp256k1Fp",
+      "steps": 1,
+      "bits_per_step": 1,
+      "r1cs_groth16": {
+        "constraints": 1089,
+        "public_vars": 5,
+        "secret_vars": 4,
+        "compile_ms": 3.16,
+        "setup_ms": 158.86,
+        "prove_ms": 16.57,
+        "verify_ms": 1.83,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 4248,
+        "public_vars": 4,
+        "secret_vars": 4,
+        "compile_ms": 3.69,
+        "setup_ms": 36.99,
+        "prove_ms": 111.61,
+        "verify_ms": 1.83,
+        "verified": true
+      },
+      "r1cs_per_step": 1089,
+      "r1cs_per_bit": 1089,
+      "plonk_per_step": 4248,
+      "plonk_per_bit": 4248,
+      "general_scalar_mul_capable": false,
+      "notes": "Emulated alanda 1 y-only ikileme adımı"
+    },
+    {
+      "name": "Emulated Doğrudan j=0 Afin Üçleme",
+      "domain": "emulated_secp256k1Fp",
+      "steps": 1,
+      "bits_per_step": 1.585,
+      "r1cs_groth16": {
+        "constraints": 1606,
+        "public_vars": 9,
+        "secret_vars": 8,
+        "compile_ms": 3.09,
+        "setup_ms": 217.26,
+        "prove_ms": 19.37,
+        "verify_ms": 2.03,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 6481,
+        "public_vars": 8,
+        "secret_vars": 8,
+        "compile_ms": 4.42,
+        "setup_ms": 39.06,
+        "prove_ms": 109.88,
+        "verify_ms": 1.63,
+        "verified": true
+      },
+      "r1cs_per_step": 1606,
+      "r1cs_per_bit": 1013.273,
+      "plonk_per_step": 6481,
+      "plonk_per_bit": 4089.056,
+      "general_scalar_mul_capable": true,
+      "notes": "Emulated alanda da bit başına en verimli genel (x,y) adım"
+    }
+  ],
+  "universal_5curve_h2c": [
+    {
+      "curve": "secp256k1",
+      "b": 7,
+      "field_bits": 256,
+      "limbs": 4,
+      "neg4b_is_cube": true,
+      "method": "SSWU + Evrensel Vélu 3-İzojeni (Z=-11)",
+      "r1cs_groth16": {
+        "constraints": 7058,
+        "public_vars": 9,
+        "secret_vars": 4,
+        "compile_ms": 10.16,
+        "setup_ms": 604.45,
+        "prove_ms": 41.74,
+        "verify_ms": 1.83,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 23773,
+        "public_vars": 8,
+        "secret_vars": 4,
+        "compile_ms": 11.58,
+        "setup_ms": 103.14,
+        "prove_ms": 367.15,
+        "verify_ms": 1.57,
+        "verified": true
+      }
+    },
+    {
+      "curve": "BN254",
+      "b": 3,
+      "field_bits": 254,
+      "limbs": 4,
+      "neg4b_is_cube": false,
+      "method": "RFC 9380 SVDW (Z=1, 3-izojeni yok: -12 küp değil)",
+      "r1cs_groth16": {
+        "constraints": 6406,
+        "public_vars": 9,
+        "secret_vars": 4,
+        "compile_ms": 10.58,
+        "setup_ms": 647.62,
+        "prove_ms": 42.16,
+        "verify_ms": 2.17,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 20992,
+        "public_vars": 8,
+        "secret_vars": 4,
+        "compile_ms": 10.4,
+        "setup_ms": 100.87,
+        "prove_ms": 361.25,
+        "verify_ms": 1.71,
+        "verified": true
+      }
+    },
+    {
+      "curve": "BLS12-381",
+      "b": 4,
+      "field_bits": 381,
+      "limbs": 6,
+      "neg4b_is_cube": false,
+      "method": "RFC 9380 SSWU + Vélu 11-İzojeni (Z=11, -16 küp değil)",
+      "r1cs_groth16": {
+        "constraints": 21231,
+        "public_vars": 13,
+        "secret_vars": 6,
+        "compile_ms": 30.95,
+        "setup_ms": 2004.17,
+        "prove_ms": 117.02,
+        "verify_ms": 1.82,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 75067,
+        "public_vars": 12,
+        "secret_vars": 6,
+        "compile_ms": 31.99,
+        "setup_ms": 342.43,
+        "prove_ms": 1331.6,
+        "verify_ms": 1.64,
+        "verified": true
+      }
+    },
+    {
+      "curve": "Pallas",
+      "b": 5,
+      "field_bits": 255,
+      "limbs": 4,
+      "neg4b_is_cube": true,
+      "method": "SSWU + Evrensel Vélu 3-İzojeni (Z=-13)",
+      "r1cs_groth16": {
+        "constraints": 7107,
+        "public_vars": 9,
+        "secret_vars": 4,
+        "compile_ms": 10.25,
+        "setup_ms": 598.85,
+        "prove_ms": 43.75,
+        "verify_ms": 1.93,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 23927,
+        "public_vars": 8,
+        "secret_vars": 4,
+        "compile_ms": 9.89,
+        "setup_ms": 104.35,
+        "prove_ms": 369.34,
+        "verify_ms": 1.64,
+        "verified": true
+      }
+    },
+    {
+      "curve": "Vesta",
+      "b": 5,
+      "field_bits": 255,
+      "limbs": 4,
+      "neg4b_is_cube": true,
+      "method": "SSWU + Evrensel Vélu 3-İzojeni (Z=-13)",
+      "r1cs_groth16": {
+        "constraints": 7107,
+        "public_vars": 9,
+        "secret_vars": 4,
+        "compile_ms": 10.18,
+        "setup_ms": 703.67,
+        "prove_ms": 45.15,
+        "verify_ms": 2.02,
+        "verified": true
+      },
+      "scs_plonk": {
+        "constraints": 23927,
+        "public_vars": 8,
+        "secret_vars": 4,
+        "compile_ms": 10.26,
+        "setup_ms": 105.34,
+        "prove_ms": 343.48,
+        "verify_ms": 1.62,
+        "verified": true
+      }
+    }
+  ],
+  "h2c_proof_pass_count": 10,
+  "h2c_proof_total_count": 10,
+  "y_only_double_correction": {
+    "candidate_formula_tested": "(y^4 - 18*B*y^2 - 27*B^2) / (8*y*(y^2 - B))",
+    "candidate_value": "-443/16",
+    "correct_formula_proven": "(y^4 + 18*B*y^2 - 27*B^2) / (8*y^3)",
+    "correct_formula_value": "-11/64",
+    "counterexample_curve": "y^2 = x^3 + 3 (BN254, B=3)",
+    "counterexample_point": "(1, 2)",
+    "true_y_2P": "-11/64"
+  }
+}

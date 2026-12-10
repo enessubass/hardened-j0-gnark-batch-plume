@@ -1,0 +1,15 @@
+name = "hardened_j0_batch_plume"
+version = "1.0.0"
+defaultTargets = ["UniversalJ0ZK", "CubicCertData", "HardenedJ0BatchPlume", "AuditAxioms"]
+
+[[lean_lib]]
+name = "UniversalJ0ZK"
+
+[[lean_lib]]
+name = "CubicCertData"
+
+[[lean_lib]]
+name = "HardenedJ0BatchPlume"
+
+[[lean_lib]]
+name = "AuditAxioms"

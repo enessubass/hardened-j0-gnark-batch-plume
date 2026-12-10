@@ -1,0 +1,54 @@
+name: CI — Hardened secp256k1 ECDSA, Batch-PLUME & Lean 4 Verification
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  go-soundness-and-cve:
+    name: Go (gnark v0.16.5) CVE PoC & 8/8 Adversarial Soundness
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run CVE-2025-57801 PoC & 8/8 Adversarial Soundness Suite (R1CS + PLONK)
+        run: go test -run "TestAdversarialSoundness|TestCVE" -v -timeout 10m ./...
+
+  lean4-formal-proofs:
+    name: Lean 4.36.0 Pure Kernel Proofs & Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build Lean 4 proofs & run AuditAxioms
+        working-directory: lean4
+        run: lake build
+
+  paper-build:
+    name: Compile Academic Paper (Tectonic)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Tectonic
+        uses: wtfutil/setup-tectonic@v3
+
+      - name: Compile paper/paper.tex
+        working-directory: paper
+        run: tectonic paper.tex

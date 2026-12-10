@@ -1,0 +1,56 @@
+import UniversalJ0ZK
+import CubicCertData
+import HardenedJ0BatchPlume
+
+open UniversalJ0ZK
+open HardenedJ0BatchPlume
+
+#print axioms j0_discriminant_formula
+#print axioms j0_j_invariant_numerator_zero
+#print axioms j0_nonsingular_of_ne_zero
+#print axioms secp256k1_j0_certificate
+#print axioms bn254_j0_certificate
+#print axioms bls12_381_j0_certificate
+#print axioms pallas_j0_certificate
+#print axioms vesta_j0_certificate
+#print axioms all_five_major_zk_curves_j0
+#print axioms five_curves_p_mod3_eq1
+#print axioms y_only_double_x_identity
+#print axioms y_only_double_y_identity
+#print axioms y_only_double_on_curve
+#print axioms y_only_double_wrong_candidate_refuted
+#print axioms eisenstein_gamma_sq_eq_neg3
+#print axioms y_only_sqrt_neg3_x_identity
+#print axioms y_only_sqrt_neg3_y_identity
+#print axioms y_only_sqrt_neg3_on_curve
+#print axioms chord_t_vieta_cubic_factorization
+#print axioms chord_t_doubling_col3_identity
+#print axioms affine_triple_slope2_identity
+#print axioms universal_j0_velu_3isogeny_identity
+#print axioms fake_glv_4d_soundness_iff
+#print axioms fake_glv_4d_group_linear_collapse
+#print axioms fake_glv_6d_ecdsa_soundness_iff
+#print axioms odd_prime_low_s_complement_gt
+#print axioms odd_prime_low_s_exclusivity
+#print axioms secp256k1_n_is_odd_decomp
+#print axioms secp256k1_low_s_uniqueness
+#print axioms cve_2025_57801_nonreduced_rejected
+#print axioms secp256k1_p_gt_n_and_diff_lt_n
+#print axioms canonical_rx_overflow_bijection_forward
+#print axioms canonical_rx_overflow_no_wrap_unique
+#print axioms j0_ghsa_origin_off_curve
+#print axioms secp256k1_glv_cubic_roots
+#print axioms secp256k1_glv_basis_certificate
+#print axioms secp256k1_glv_short_vector_trivial
+#print axioms fake_glv_4d_denominator_nonzero
+#print axioms glv_rlc_odd_challenge_injective
+#print axioms fake_glv_4d_shared_sk_pair_iff
+#print axioms batch_plume_shared_sk_all_k_iff
+#print axioms batch_plume_rlc_completeness
+#print axioms batch_plume_rlc_unique_bad_challenge
+#print axioms balanced_signed_loop_odd_weight_identity
+#print axioms bn254_p_mod3_eq1
+#print axioms bn254_neg4B_cubic_obstruction
+#print axioms bls12_381_p_mod3_eq1
+#print axioms bls12_381_neg4B_cubic_obstruction
+#print axioms secp256k1_neg4B_cubic_residue_cert

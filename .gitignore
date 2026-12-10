@@ -1,0 +1,8 @@
+lean4/.lake/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+data/metrics_reproduced.json
+.DS_Store

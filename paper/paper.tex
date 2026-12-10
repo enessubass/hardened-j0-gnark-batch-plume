@@ -1,0 +1,451 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{ragged2e}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!70!black]{hyperref}
+
+\definecolor{accentblue}{HTML}{1B4F72}
+\definecolor{accentteal}{HTML}{117864}
+\definecolor{accentred}{HTML}{922B21}
+\definecolor{accentamber}{HTML}{B9770E}
+\definecolor{lightgraybg}{HTML}{F7F9FB}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Fp}{\mathbb{F}_p}
+\newcommand{\Fr}{\mathbb{F}_n}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\secp}{\texttt{secp256k1}}
+\newcommand{\bn}{\texttt{BN254}}
+\newcommand{\bls}{\texttt{BLS12-381}}
+\newcommand{\gnark}{\texttt{gnark}}
+\newcommand{\plume}{\textsc{Batch-PLUME}}
+\newcommand{\htoc}{\mathrm{H2C}_{\text{V\'elu}}}
+
+\title{\textbf{CVE-Hardened \texttt{secp256k1} ECDSA and Poseidon2 GLV-RLC Batch-PLUME Circuits on \texttt{BN254} in \texttt{gnark} with Universal Five-Curve $j=0$ Hash-to-Curve}}
+
+\author{Enes Subas\\
+  \small Independent Cryptography Researcher\\
+  \small\url{https://github.com/enessubass/hardened-j0-gnark-batch-plume}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Verifying non-native \secp{} elliptic curve primitives---specifically ECDSA signatures and PLUME deterministic nullifiers---inside \bn{} SNARK circuits is a foundational bottleneck for Ethereum rollups, anonymous credential systems, and privacy-preserving wallets. While recent advances such as 4D Eisenstein Fake-GLV scalar multiplication (Eagen, El Housni, Masson, and Piellard, LATINCRYPT~2025 / ePrint~2025/933) have dramatically reduced single-point non-native costs, real-world deployments face three unresolved gaps: (i)~high-severity soundness vulnerabilities exemplified by \texttt{CVE-2025-57801} (non-reduced scalar witnesses $s+n$ and High-$S$ malleability) and \texttt{GHSA-7fx8-hmgc-82jp} (Certora; off-curve and point-at-infinity witness injection); (ii)~linear scaling of multi-nullifier PLUME circuits across batch size $K$; and (iii)~fragmented, error-prone arithmetic and Hash-to-Curve (H2C) implementations across the five dominant $j=0$ ZK curves (\secp{}, \bn{}, \bls{}, \texttt{Pallas}, \texttt{Vesta}).
+
+We address all three challenges in \gnark{}~\texttt{v0.16.5} over \bn{} (Groth16 R1CS and PLONK SCS) with machine-checked formal proofs in pure \texttt{Lean~4.36.0} (zero Mathlib, zero \texttt{sorry}, zero custom axioms):
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{CVE-Hardened Record ECDSA:} We first reproduce a live \texttt{CVE-2025-57801} bypass on an unhardened 4D Fake-GLV circuit where raw 4$\times$64-bit limbs $s+n$ satisfy R1CS. We then construct a fully hardened verifier enforcing BIP-62/EIP-2 Low-$S$ ($0 < s \le (n-1)/2$), bijective anti-wrap-around $R.x = r + b\cdot n$ ($b=1 \Rightarrow r \le p-n-1$), on-curve validation of $PK$ and $R$ (automatically blocking $(0,0)$), safe zero-division guards, and explicit $P_1.x \neq R.x$ checks. On Explicit-$Y$ circuits this hardening adds only $+0.78\%$ PLONK constraints ($+1.59\%$ R1CS). Combining hardening with $j=0$ implicit-$y$ \texttt{AssertEvalIsZero} yields \texttt{ECDSA\_4D\_Hardened\_LowS\_ImplicitY} at \textbf{101,429 R1CS} ($-44.74\%$ vs.\ \gnark{} Complete, $-33.88\%$ vs.\ Incomplete) and \textbf{396,564 PLONK} (\textbf{3.44$\times$ faster PLONK proving}: 5.07\,s vs.\ 17.45\,s), passing \textbf{8/8} adversarial soundness attacks across both R1CS and PLONK.
+    \item \textbf{Poseidon2 128-Bit Odd-Weight GLV-RLC \plume{} ($K=1,2,4,8$):} Our main original cryptographic construction derives in-circuit Poseidon2 Fiat--Shamir challenges $\gamma_i = (2\alpha_i+1) + \lambda(2\beta_i+1)$ with $\alpha_i,\beta_i \in [0,2^{64})$. Using the exact 256-bit \secp{} 2D GLV lattice basis in Lean~4, we prove $2^{128}$-element injectivity in $\Fr$ (soundness error $\le 2^{-128}$ in the Poseidon2 ROM) and evaluate both random linear combinations via a zero-$i{=}0$-correction 64-step implicit-$y$ signed-table loop collapsed into a \emph{single} 65-bit 4D Fake-GLV check plus 7,058-R1CS V\'elu 3-isogeny H2C. For $K=2$, our deterministic \texttt{Shared4D\_ImplicitY} leads at 184,582 R1CS; at $K=4$, \texttt{RLC\_GLV64\_Single4D} crosses over (333,373 R1CS); and at \textbf{$K=8$}, it achieves \textbf{498,611 R1CS} (62,326/nullifier, \textbf{$-57.53\%$} vs.\ Complete, \textbf{$-19.90\%$} vs.\ Incomplete, \textbf{2.74$\times$} Groth16 speedup) and \textbf{1,663,094 PLONK} ($2^{21}$ FFT vs.\ $2^{22}$ for all baselines, \textbf{$-59.58\%$} / \textbf{$-25.43\%$}, \textbf{2.16$\times$} PLONK speedup).
+    \item \textbf{Universal Five-Curve $j=0$ Arithmetic \& H2C:} We establish the exact $j=0$ $y$-only doubling identity $y(2P) = (y^4 + 18By^2 - 27B^2)/(8y^3)$ (refuting an erroneous candidate by counterexample), benchmark five $j=0$ primitives showing affine tripling $[3]P$ saves $-14.8\%$/bit in emulated R1CS, verify 10/10 Groth16+PLONK H2C proofs across all five curves, and formally certify the cubic-residue obstruction for \bn{} and \bls{} on standard \texttt{Nat.pow} across 49 total Lean~4 theorems (24 in the hardened suite + 25 in the universal $j=0$ suite).
+\end{enumerate}
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+% =============================================================================
+
+Zero-knowledge applications interacting with Bitcoin and Ethereum wallets must prove statements about \secp{} ($y^2 = x^3 + 7$) inside SNARK arithmetic over \bn{} ($y^2 = x^3 + 3$), where \secp{} base-field and scalar-field operations require 4$\times$64-bit emulated arithmetic. Two workloads dominate production systems: (a)~verifying \secp{} ECDSA signatures with canonical Low-$S$ replay protection~\cite{eip2}, and (b)~generating verifiable deterministic nullifiers via PLUME~\cite{gurkan2022plume}, where a user proves knowledge of a secret key $sk$ satisfying $PK = [sk]G$ and $N_i = [sk]H(u_i)$ for $K$ distinct messages $u_0,\dots,u_{K-1}$.
+
+Recent progress on non-native elliptic curve circuits---most notably the 4D Eisenstein Fake-GLV scalar multiplication method of Eagen, El Housni, Masson, and Piellard~\cite{eagen2025fakeglv4d} and implicit-$y$ slope evaluation in \gnark{}~\cite{gnark2026}---has cut single-point scalar multiplication from over 165k R1CS to under 84k R1CS in incomplete mode. Yet three critical gaps persist between laboratory prototypes and audit-ready deployments:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{Soundness gaps under emulated arithmetic (\texttt{CVE-2025-57801} \& \texttt{GHSA-7fx8-hmgc-82jp}).} In emulated-field circuits, values are represented as multi-limb integers that are not automatically reduced modulo $n$ or $p$. Omitting canonical limb upper bounds allows a malicious prover to inject raw limbs $s + n < 2^{256}$ (\texttt{CVE-2025-57801}~\cite{cve202557801}) or High-$S$ malleable pairs $(r, n-s, -R)$, breaking nullifier uniqueness and replay resistance. Similarly, omitting curve-membership checks on hinted points $R$ or public keys $PK$ enables off-curve and point-at-infinity $(0,0)$ attacks (\texttt{GHSA-7fx8-hmgc-82jp}~\cite{ghsa7fx8}). Even \gnark{}'s built-in \texttt{ecdsa.Verify} does not enforce BIP-62/EIP-2 Low-$S$ by default.
+    \item \textbf{Linear blowup in multi-nullifier PLUME circuits.} Standard PLUME performs $K$ independent scalar multiplications $[sk]H_i$, pushing $K=8$ \gnark{} PLONK circuits above the $2^{21} = 2{,}097{,}152$ FFT boundary into the $2^{22}$ domain (4.11M constraints Complete, 2.23M Incomplete) and doubling proving latency.
+    \item \textbf{Algebraic pitfalls across $j=0$ curves.} All five major blockchain/ZK curves (\secp{}, \bn{}, \bls{}, \texttt{Pallas}, \texttt{Vesta}) share $j$-invariant $0$ ($y^2 = x^3 + B$). However, subtle algebraic pitfalls arise in both point arithmetic (such as misstated $y$-only doubling rational functions or costly chord-$t$ variants) and RFC~9380~\cite{rfc9380} Hash-to-Curve (where \bn{} and \bls{} admit no $\Fp$-rational 3-isogeny due to a cubic-residue obstruction on $-4B$).
+\end{itemize}
+
+\subsection{Explicit Attribution and Originality Boundary}
+To maintain strict scientific transparency, Table~\ref{tab:attribution} separates prior art from the original contributions of this paper. We explicitly attribute 4D Eisenstein Fake-GLV scalar multiplication and the underlying lattice rational reconstruction (\texttt{RationalReconstructExt}) to Eagen, El Housni, Masson, and Piellard~\cite{eagen2025fakeglv4d}, deterministic ECDSA nullifiers to PLUME~\cite{gurkan2022plume}, Hash-to-Curve specifications to RFC~9380~\cite{rfc9380}, and the motivating vulnerability disclosures to Certora (\texttt{GHSA-7fx8-hmgc-82jp}~\cite{ghsa7fx8}) and \texttt{CVE-2025-57801}~\cite{cve202557801}.
+
+\begin{table}[t]
+\centering
+\caption{Explicit attribution boundary between prior art and the original contributions of this work.}
+\label{tab:attribution}
+\footnotesize
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.23\textwidth}>{\RaggedRight\arraybackslash}p{0.31\textwidth}>{\RaggedRight\arraybackslash}p{0.40\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Prior Art / Attribution} & \textbf{Our Original Contribution} \\
+\midrule
+4D Fake-GLV 65-bit scalar multiplication & Eagen--El Housni--Masson--Piellard (LATINCRYPT 2025 / ePrint 2025/933)~\cite{eagen2025fakeglv4d}; \gnark{} \texttt{lattice.RationalReconstructExt}. & Used explicitly as a foundational primitive; extended with shared-secret multi-point reuse and single-check RLC batching. \\
+\addlinespace[3pt]
+$j=0$ implicit-$y$ slope evaluation & \gnark{} \texttt{v0.16.5} \texttt{sw\_emulated} single-point \texttt{implicitDoubleAndAddGuarded}~\cite{gnark2026}. & New \texttt{implicitAddGuarded} (1 \texttt{AssertEvalIsZero} + 1 \texttt{Eval}) enabling multi-table 64-bit GLV-RLC aggregation loops without materializing $y$. \\
+\addlinespace[3pt]
+CVE-hardened Low-$S$ \secp{} ECDSA & \gnark{} \texttt{ecdsa.Verify} (no Low-$S$); advisories \texttt{CVE-2025-57801}~\cite{cve202557801} \& \texttt{GHSA-7fx8-hmgc-82jp}~\cite{ghsa7fx8}. & Live PoC bypass + full 5-guard Low-$S$ hardening ($+0.78\%$ PLONK overhead) + implicit-$y$ record: \textbf{101,429 R1CS / 396,564 PLONK} (3.44$\times$ PLONK), 8/8 soundness pass. \\
+\addlinespace[3pt]
+\plume{} ($K=1..8$) & PLUME single-nullifier construction (Gurkan et al.~\cite{gurkan2022plume}). & \textbf{Poseidon2 128-bit Odd-Weight GLV-RLC} ($\gamma_i = (2\alpha_i+1)+\lambda(2\beta_i+1)$), zero-$i{=}0$-correction 64-step loop, single 4D check + \texttt{Shared4D} ($K=2$); \textbf{498,611 R1CS / 1,663,094 PLONK} at $K=8$. \\
+\addlinespace[3pt]
+Universal 5-curve $j=0$ H2C \& arithmetic & RFC~9380~\cite{rfc9380}, Wahby--Boneh~\cite{wahby2019fast}, V\'elu~\cite{velu1971isogenies}, Brier et al.~\cite{brier2010efficient}. & Kernel-shifted V\'elu 3-isogeny template, exact $y(2P)$ correction, 5-formula benchmark ($[3]P$ $-14.8\%$/bit), 10/10 proofs, 49 pure Lean~4.36.0 theorems. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{\texttt{CVE-2025-57801} and \texttt{GHSA-7fx8-hmgc-82jp} Hardening for \texttt{secp256k1} ECDSA}
+\label{sec:cve}
+% =============================================================================
+
+\subsection{Live Exploit PoC on Unhardened 4D Fake-GLV ECDSA}
+Consider a fast hint-$R$ ECDSA verification circuit on \secp{} (curve order $n$, base prime $p$, $n < p < 2n$): given public $(PK, m, r, s)$ and prover witness $(R, b_{\mathrm{ov}})$, the circuit checks $R.x = r + b_{\mathrm{ov}}\cdot n$, computes $P_1 = [m/s]G$ via a fixed-base Comb, sets $P_2 = R - P_1$, and verifies $P_2 = [r/s]PK$ via 65-bit 4D Fake-GLV~\cite{eagen2025fakeglv4d}.
+
+In the unhardened reference circuit \texttt{ECDSA\_4D\_Unhardened\_Orig4} (119,360 R1CS), the circuit constrained $r \le n - 1$ and $s \not\equiv 0 \pmod n$, but omitted an explicit integer upper bound on the 4$\times$64-bit limbs of $s$. Because $2^{256} - n \approx 4.32 \times 10^{38} \approx 2^{128.35}$, any valid Low-$S$ signature with $s < 2^{256} - n$ admits a distinct non-reduced 4-limb encoding $s' = s + n < 2^{256}$. Inside emulated $\Fr$ arithmetic, $s' \equiv s \pmod n$, so \texttt{fr.IsZero}, \texttt{fr.Div}, and 4D Fake-GLV all succeed identically.
+
+We confirmed this live in \gnark{}~\texttt{v0.16.5} using a deterministic valid Low-$S$ signature with $s = 12345$ (constructed via $m \equiv sk - rd \pmod n$): supplying raw limbs \texttt{RawLimbsFr}$(s + n)$ to \texttt{ECDSA4DUnhardenedCircuit} returned \texttt{IsSolved == nil} (\texttt{cve\_2025\_57801\_bypass\_confirmed\_on\_unhardened = true}). Without BIP-62/EIP-2 Low-$S$ enforcement, the circuit also accepts the High-$S$ malleable counterpart $(r, n-s, -R)$.
+
+\subsection{Five-Layer Hardening and Bijective Anti-Wrap-Around}
+Our hardened circuit \texttt{ECDSA4DHardenedCircuit} enforces five complete, composable security invariants:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Strict Low-$S$ / Canonical Scalar Range (\texttt{CVE-2025-57801}):} We compute $z_r = \texttt{IsZero}(r)$, $z_s = \texttt{IsZero}(s)$, assert $z_r = 0$ and $z_s = 0$, and enforce \texttt{fr.AssertIsLessOrEqual}$(s, U_s)$ where $U_s = (n-1)/2$ in Low-$S$ mode (BIP-62/EIP-2) or $U_s = n-1$ in Standard mode. This simultaneously eliminates $s = 0$, all raw non-reduced encodings $s + k\cdot n$, and High-$S$ malleability $(r, n-s)$.
+    \item \textbf{Bijective Anti-Wrap-Around $R.x$ Encoding:} Instead of calling expensive \texttt{ToBitsCanonical}$(Q.x)$ + \texttt{FromBits} as in standard \gnark{}, we constrain $b_{\mathrm{ov}} \in \{0,1\}$ and enforce
+    \begin{equation}
+        0 < r \le \mathsf{Select}(b_{\mathrm{ov}},\, p - n - 1,\, n - 1), \qquad R.x \equiv r + b_{\mathrm{ov}} \cdot n \pmod p.
+    \end{equation}
+    Because $n < p < 2n$, constraining $r \le p - n - 1$ whenever $b_{\mathrm{ov}} = 1$ guarantees $r + b_{\mathrm{ov}} n < p$ with zero modular wrap-around, establishing an exact 1-to-1 bijection between $R.x \in [0,p)$ with $R.x \not\equiv 0 \pmod n$ and valid pairs $(r, b_{\mathrm{ov}})$ (Theorems~7--8 in Lean~4, Section~\ref{sec:lean}).
+    \item \textbf{On-Curve and Anti-Infinity Validation (\texttt{GHSA-7fx8-hmgc-82jp}):} Both $PK$ and witness $R$ are checked via \texttt{assertOnCurve}: $y^2 \equiv x^3 + 7 \pmod p$. For any $j=0$ curve with $B \not\equiv 0 \pmod p$, the common infinity representation $(0,0)$ satisfies $0^2 \not\equiv 0^3 + B \pmod p$ and is rejected automatically (Theorem~9 in Lean~4).
+    \item \textbf{Safe Division Denominator:} Before dividing $m/s$ and $r/s$, we form $s_{\mathrm{safe}} = \mathsf{Select}(z_s, 1, s)$, ensuring an adversarial $s = 0$ witness fails cleanly on the explicit constraint $z_s = 0$ rather than triggering an unguarded hint panic.
+    \item \textbf{Explicit Chord Non-Collision and 4D Denominator Soundness:} Before computing $P_2 = R - P_1$, we enforce $P_1.x \neq R.x$ (guaranteeing $P_2 \neq \mathcal{O}$). Inside 4D Fake-GLV~\cite{eagen2025fakeglv4d}, we constrain $(v_1, v_2) \neq (0,0)$ via $\texttt{IsZero}(v_1)\cdot\texttt{IsZero}(v_2) = 0$ with 65-bit range checks $|u_i|,|v_i| < 2^{65}$ and an independent compile-time offset point $H_{\mathrm{off}}$ (\texttt{x = 0x13370001+...}) with unknown discrete log relative to $G$. By the \secp{} 2D GLV lattice lower bound (Theorem~13 in Lean~4), $v_1 + \lambda v_2 \not\equiv 0 \pmod n$ unconditionally.
+\end{enumerate}
+
+\subsection{Hardening Overhead, Implicit-$Y$ Record, and 8/8 Adversarial Soundness}
+Table~\ref{tab:ecdsa} reports live \gnark{}~\texttt{v0.16.5} benchmarks on \bn{} (Groth16 R1CS and PLONK SCS, full \texttt{Compile + Setup + Prove + Verify}). On Explicit-$Y$, full CVE+GHSA+Low-$S$ hardening adds only \textbf{$+3{,}653$ PLONK constraints ($+0.78\%$, $<1\%$)} and $+1{,}896$ R1CS constraints ($+1.59\%$) relative to the unhardened circuit. Replacing explicit-$y$ double-and-add with our guarded $j=0$ implicit-$y$ accumulator (\texttt{implicitDoubleAnd\-AddGuarded}, using degree-3 \texttt{AssertEvalIsZero} on $2\lambda_D\lambda(x_T-x) - 2\lambda_D y_T - 3x^2 = 0$) drops the fully hardened Low-$S$ verifier to \textbf{101,429 R1CS} and \textbf{396,564 PLONK}---a net \textbf{$-15.02\%$ reduction} compared to the \emph{unhardened} circuit, \textbf{$-44.74\%$ R1CS} vs.\ \gnark{} Complete, \textbf{$-33.88\%$ R1CS} vs.\ \gnark{} Incomplete, and a \textbf{3.44$\times$ PLONK proving speedup} (5.07\,s vs.\ 17.45\,s) because 396,564 sits comfortably below the $2^{19} = 524{,}288$ FFT threshold (whereas \gnark{} Complete at 687,273 and Incomplete at 566,166 both spill into $2^{20}$).
+
+\begin{table}[t]
+\centering
+\caption{Live \gnark{}~\texttt{v0.16.5} \secp{} ECDSA benchmarks on \bn{} (all proofs \texttt{Verified = true}).}
+\label{tab:ecdsa}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Circuit} & \textbf{Security Mode} & \textbf{R1CS} & \textbf{G16 Prove} & \textbf{PLONK} & \textbf{PLONK Prove} & \textbf{vs.\ Complete} & \textbf{vs.\ Unhard.} \\
+\midrule
+\texttt{Gnark\_ECDSA\_Complete} & $0<s<n$ (No Low-$S$) & 183,544 & 1,500.5\,ms & 687,273 & 17,451.9\,ms & Baseline & --- \\
+\texttt{Gnark\_ECDSA\_Incomplete} & $0<s<n$ (No Low-$S$) & 153,408 & 1,334.4\,ms & 566,166 & 17,619.7\,ms & $-16.4\%$ R1CS & --- \\
+\texttt{ECDSA\_4D\_Unhardened\_Orig4} & Unhardened (CVE open!) & 119,360 & 1,084.7\,ms & 468,871 & 10,140.3\,ms & $-35.0\%$ R1CS & Baseline \\
+\texttt{ECDSA\_4D\_Hardened\_Std\_ExplY} & $0<s\le n-1$ + GHSA & 121,257 & 1,010.3\,ms & 472,526 & 8,726.2\,ms & $-33.9\%$ R1CS & $+1.59\%$ / $+0.78\%$ \\
+\texttt{ECDSA\_4D\_Hardened\_LowS\_ExplY} & Low-$S$ + GHSA & 121,256 & 529.1\,ms & 472,524 & 5,030.9\,ms & $-33.9\%$ R1CS & $+1.59\%$ / $+0.78\%$ \\
+\midrule
+\textbf{\texttt{ECDSA\_4D\_Hardened\_LowS\_ImplY}} & \textbf{Low-$S$ + GHSA + Impl-$Y$} & \textbf{101,429} & \textbf{469.2\,ms} & \textbf{396,564} & \textbf{5,071.5\,ms} & \textbf{$-44.74\%$ / $-42.30\%$} & \textbf{$-15.02\%$ / $-15.42\%$} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:soundness} summarizes our 8 adversarial negative soundness tests executed directly against both compiled R1CS and PLONK SCS constraint systems; all 8/8 attacks are deterministically rejected (\texttt{IsSolved != nil}) in both backends.
+
+\begin{table}[t]
+\centering
+\caption{Adversarial negative soundness verification matrix (8/8 rejected in both R1CS and PLONK SCS).}
+\label{tab:soundness}
+\footnotesize
+\begin{tabular}{@{}cllcc@{}}
+\toprule
+\textbf{\#} & \textbf{Adversarial Witness Attack} & \textbf{Advisory / Property} & \textbf{R1CS} & \textbf{PLONK} \\
+\midrule
+1 & Zero scalar injection $\texttt{SigS} = 0$ (guarded via $s_{\mathrm{safe}}$) & ECDSA / \texttt{CVE-2025-57801} & Rejected & Rejected \\
+2 & Zero scalar injection $\texttt{SigR} = 0$ & ECDSA / \texttt{CVE-2025-57801} & Rejected & Rejected \\
+3 & Raw 4-limb $\texttt{SigS} = s+n$ \textbf{and} High-$S$ malleable $(r, n-s, -R)$ & \texttt{CVE-2025-57801} + BIP-62/EIP-2 & Rejected & Rejected \\
+4 & Off-curve hinted point $R = (R.x, R.y + 1)$ & \texttt{GHSA-7fx8-hmgc-82jp} & Rejected & Rejected \\
+5 & Off-curve $PK = (PK.x, PK.y+1)$ \textbf{and} infinity $PK = (0,0)$ & \texttt{GHSA-7fx8-hmgc-82jp} & Rejected & Rejected \\
+6 & Flipped overflow bit $\texttt{ROverflow} = 1 - b_{\mathrm{ov}}$ & Canonical $R.x$ Bijection & Rejected & Rejected \\
+7 & Forged message $\texttt{Msg}' = \texttt{Msg} + 1 \pmod n$ & ECDSA Unforgeability & Rejected & Rejected \\
+8 & Forged on-curve nullifier $N_{K-1} := N_0$ (both \texttt{Shared4D} \& \texttt{RLC}) & \plume{} Soundness & Rejected & Rejected \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Poseidon2 128-Bit Odd-Weight GLV-RLC \plume{}}
+\label{sec:batchplume}
+% =============================================================================
+
+\subsection{Problem Statement and Deterministic \texttt{Shared4D\_ImplicitY}}
+In a $K$-message \plume{} statement over \secp{}, the verifier holds public key $PK$, field inputs $u_0,\dots,u_{K-1} \in \Fp$, and claimed nullifiers $N_0,\dots,N_{K-1} \in E(\Fp)$, while the prover holds secret scalar $sk \in [1, n-1]$ satisfying
+\begin{equation}
+    PK = [sk]G, \qquad H_i = \htoc(u_i) \quad\text{and}\quad N_i = [sk]H_i \quad \forall i \in \{0,\dots,K-1\}.
+\end{equation}
+Here $\htoc$ is our 7,058-R1CS SSWU + V\'elu 3-isogeny circuit (Section~\ref{sec:h2c}).
+
+As a deterministic baseline improvement (\texttt{Shared4D\_ImplicitY}), we observe that in 4D Fake-GLV~\cite{eagen2025fakeglv4d}, the witness decomposition $(u_1, u_2, v_1, v_2)$ satisfying $(u_1 + \lambda u_2) + sk(v_1 + \lambda v_2) \equiv 0 \pmod n$, its soundness check $(v_1,v_2)\neq(0,0)$, and its 65-bit decomposition depend \emph{only} on $sk$ and not on $(H_i, N_i)$. Sharing this decomposition across all $K$ pairs $(H_i, N_i)$ with $j=0$ implicit-$y$ verification yields deterministic zero-error soundness (Theorem~16 in Lean~4) and already beats \gnark{}'s built-in \texttt{Baseline\_Incomplete} starting at $K=2$ (184,582 vs.\ 184,928 R1CS).
+
+\subsection{Main Original Construction: Odd-Weight 128-Bit GLV-RLC + Single 4D Check}
+For $K \ge 4$, executing $K$ separate 65-bit 4D scalar checks still costs $\Theta(K)$ full scalar multiplications. Our main original construction, \texttt{BatchPLUMERLCGLV64Single4DCircuit} (\texttt{RLC\_GLV64\_Single4D}), collapses all $K$ nullifier checks into a \emph{single} 65-bit 4D Fake-GLV verification by combining two algebraic innovations:
+
+\paragraph{1. In-Circuit Poseidon2 Fiat--Shamir Odd-Weight GLV Challenges.}
+After validating $0 < sk \le n-1$, $PK = [sk]G$, computing $H_i = \htoc(u_i)$, and checking \texttt{assertOnCurve}$(PK, N_0,\dots,N_{K-1})$, we initialize a native \bn{} Poseidon2~\cite{grassi2023poseidon2} transcript absorbing domain tag $\texttt{0x42415443485f504c} \,\|\, K$ followed by the 4-limb coordinates of $PK$, all $H_i$, and all $N_i$, producing transcript seed $\sigma$. For each $i \in \{1,\dots,K-1\}$, we squeeze $\mathrm{chal}_i = \mathrm{Poseidon2}(\sigma, i)$, extract its lowest 128 bits as $(\alpha_i, \beta_i) \in [0, 2^{64})^2$, and define the \textbf{odd-weight GLV challenge}
+\begin{equation}
+    \gamma_i \;=\; (2\alpha_i + 1) + \lambda (2\beta_i + 1) \pmod n,
+    \label{eq:glv-challenge}
+\end{equation}
+where $\lambda$ is the \secp{} GLV endomorphism eigenvalue ($\lambda^2 + \lambda + 1 \equiv 0 \pmod n$, $\phi(x,y) = (\omega x, y)$ with $\phi(P) = [\lambda]P$~\cite{glv2001}). We then aggregate
+\begin{equation}
+    H_{\mathrm{agg}} \;=\; H_0 + \sum_{i=1}^{K-1} [\gamma_i] H_i, \qquad
+    N_{\mathrm{agg}} \;=\; N_0 + \sum_{i=1}^{K-1} [\gamma_i] N_i,
+    \label{eq:rlc-agg}
+\end{equation}
+and execute \textbf{only one} 65-bit 4D Fake-GLV check proving $N_{\mathrm{agg}} = [sk] H_{\mathrm{agg}}$.
+
+\begin{theorem}[Exact $2^{128}$-Injectivity and Soundness of Odd-Weight GLV-RLC]
+\label{thm:glv-rlc}
+On \secp{}, the challenge map $(\alpha, \beta) \mapsto (2\alpha + 1) + \lambda(2\beta + 1) \bmod n$ is strictly injective on $[0, 2^{64}) \times [0, 2^{64})$, so the challenge set $\mathcal{C} \subset \Fr$ has exact cardinality $|\mathcal{C}| = 2^{128}$. Consequently, if there exists any index $j \in \{0,\dots,K-1\}$ with $N_j \neq [sk]H_j$ (after fixing $PK, H_0,\dots,H_{K-1}, N_0,\dots,N_{K-1}$ prior to the Poseidon2 oracle call), then in the Random Oracle Model:
+\begin{equation}
+    \Pr\big[ N_{\mathrm{agg}} = [sk] H_{\mathrm{agg}} \big] \;\le\; 2^{-128}.
+\end{equation}
+\end{theorem}
+\begin{proof}[Proof Sketch (Machine-Checked in Lean~4, Theorems~12, 14, 17, 18)]
+Suppose $(2\alpha_1+1)+\lambda(2\beta_1+1) \equiv (2\alpha_2+1)+\lambda(2\beta_2+1) \pmod n$. Setting $\Delta_a = 2(\alpha_1-\alpha_2)$ and $\Delta_b = 2(\beta_1-\beta_2)$, we have $|\Delta_a|, |\Delta_b| < 2^{65} < 2^{66}$ and $\Delta_a + \lambda \Delta_b \equiv 0 \pmod n$. Using the exact 2D GLV lattice basis $\{(a_1, b_1), (a_2, b_2)\}$ of \secp{} ($\det = a_1 b_2 - a_2 b_1 = n$, $\max(|a_i|,|b_i|) < 4\times 10^{38}$), both $\Delta_a b_i - \Delta_b a_i$ are multiples of $n$ of magnitude strictly smaller than $2\cdot 2^{66}\cdot 4\times 10^{38} < n$, hence zero; non-vanishing determinant forces $\Delta_a = \Delta_b = 0$, proving injectivity. Now let $D_i = N_i - [sk]H_i$. If $D_j \neq \mathcal{O}$ for some $j \ge 1$, conditioning on all $\gamma_i$ ($i \neq j$) yields a linear equation $\mathrm{rest} + [\gamma_j] D_j = \mathcal{O}$ with prime group order $n$, which has at most one solution $\gamma_j \in \Fr$. By injectivity of $\mathcal{C}$, at most one pair $(\alpha_j,\beta_j) \in [0,2^{64})^2$ hits that solution (probability $\le 2^{-128}$). If $D_0 \neq \mathcal{O}$ while all $D_{j\ge 1} = \mathcal{O}$, then $N_{\mathrm{agg}} - [sk]H_{\mathrm{agg}} = D_0 \neq \mathcal{O}$ with probability~1.
+\end{proof}
+
+\paragraph{2. Zero-$i{=}0$-Correction 64-Step Implicit-$Y$ Balanced Loop and Signed-Table Partitioning.}
+Why choose \emph{odd} weights $2s_j + 1$ rather than standard $s_j$? Consider a balanced signed scalar loop of length $L=64$ over $m = 2(K-1)$ points $P_0,\dots,P_{m-1}$ (namely $H_1,\phi(H_1),\dots,H_{K-1},\phi(H_{K-1})$) with bits $b_{j,i} \in \{0,1\}$:
+\begin{equation}
+    \mathrm{Acc}_0 = H_{\mathrm{off}} + \sum_{j=0}^{m-1} P_j, \qquad
+    \mathrm{Acc}_{t+1} = [2]\mathrm{Acc}_t + \sum_{j=0}^{m-1} \big(2 b_{j, 63-t} - 1\big) P_j \quad (t=0,\dots,63).
+\end{equation}
+By induction (Theorem~19 in Lean~4, \texttt{balanced\_signed\_loop\_odd\_weight\_identity}), after exactly 64 steps with \emph{zero} LSB correction:
+\begin{equation}
+    \mathrm{Acc}_{64} \;=\; [2^{64}] H_{\mathrm{off}} + \sum_{j=0}^{m-1} [2 s_j + 1] P_j, \qquad s_j = \sum_{i=0}^{63} b_{j,i} 2^i \in [0, 2^{64}).
+\end{equation}
+Eliminating the conditional LSB fixups saves $2(K-1)$ point additions and multiplexers per aggregation. Furthermore, we partition the $m = 2(K-1)$ points into optimal signed lookup tables of widths $\in \{2,3,4,5\}$ (\texttt{[2]} for $K=2$, \texttt{[3,3]} for $K=4$, \textbf{\texttt{[5,5,4]} for $K=8$}, where each width-$w$ table stores only $2^{w-1}$ points and applies sign negation on $y$ via the MSB!). In each of the 64 iterations, group $g=0$ executes \texttt{implicitDoubleAndAddGuarded}, while groups $g \ge 1$ execute our new \textbf{\texttt{implicitAddGuarded}} (which enforces $\lambda_A(x_q - x) + \lambda(x_T - x) - y_T - y_q = 0$ in a single \texttt{AssertEvalIsZero} plus one \texttt{Eval} for $x_a$, never materializing the accumulator's $y$-coordinate). Finally, two guarded implicit additions subtract $[2^{64}]H_{\mathrm{off}}$ and add $H_0$ (resp.\ $N_0$).
+
+\subsection{Live \plume{} Scaling Benchmarks ($K=1,2,4,8$) and FFT Threshold Crossover}
+Table~\ref{tab:batchplume} and Figure~\ref{fig:scaling} present the complete end-to-end Groth16 and PLONK measurements on \bn{}. All 15 circuit configurations passed \texttt{Compile + Setup + Prove + Verify} with \texttt{Verified = true}.
+
+\begin{table}[t]
+\centering
+\caption{Live \gnark{}~\texttt{v0.16.5} \plume{} benchmarks ($K=1,2,4,8$) on \bn{} (Groth16 R1CS and PLONK SCS).}
+\label{tab:batchplume}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}clrrrrrrcc@{}}
+\toprule
+$K$ & \textbf{Architecture} & \textbf{R1CS} & \textbf{R1CS/$K$} & \textbf{G16 Prove} & \textbf{PLONK} & \textbf{PLONK/$K$} & \textbf{PLONK Prove} & \textbf{vs.\ Compl.} & \textbf{vs.\ Incompl.} \\
+\midrule
+1 & \texttt{Baseline\_Complete} & 185,544 & 185,544 & 838.3\,ms & 695,372 & 695,372 & 10.40\,s & Baseline & $+78.9\% / +71.7\%$ \\
+1 & \texttt{Baseline\_Incomplete} & \textbf{103,708} & \textbf{103,708} & 839.6\,ms & \textbf{405,072} & \textbf{405,072} & 8.96\,s & $-44.11\% / -41.75\%$ & Baseline \\
+1 & \texttt{Shared4D\_ImplicitY} & 104,261 & 104,261 & 862.3\,ms & 406,302 & 406,302 & 9.14\,s & $-43.81\% / -41.57\%$ & $+0.53\% / +0.30\%$ \\
+\midrule
+2 & \texttt{Baseline\_Complete} & 348,602 & 174,301 & 2,851.9\,ms & 1,227,354 & 613,677 & 34.91\,s & Baseline & $+88.5\% / +73.5\%$ \\
+2 & \texttt{Baseline\_Incomplete} & 184,928 & 92,464 & 1,579.1\,ms & 707,508 & 353,754 & 17.67\,s & $-46.95\% / -42.36\%$ & Baseline \\
+2 & \textbf{\texttt{Shared4D\_ImplicitY} ($K{=}2$ Win)} & \textbf{184,582} & \textbf{92,291} & 1,516.4\,ms & \textbf{705,511} & \textbf{352,756} & 17.39\,s & \textbf{$-47.05\% / -42.52\%$} & \textbf{$-0.19\% / -0.28\%$} \\
+2 & \texttt{RLC\_GLV64\_Single4D} & 246,025 & 123,013 & 1,416.3\,ms & 930,916 & 465,458 & 11.36\,s & $-29.43\% / -24.15\%$ & $+33.04\% / +31.58\%$ \\
+\midrule
+4 & \texttt{Baseline\_Complete} & 626,190 & 156,548 & 5,093.7\,ms & 2,189,794 & 547,449 & 69.41\,s & Baseline ($2^{22}$) & $+80.3\% / +75.5\%$ \\
+4 & \texttt{Baseline\_Incomplete} & 347,367 & 86,842 & 1,571.9\,ms & 1,247,539 & 311,885 & 19.15\,s & $-44.53\% / -43.03\%$ & Baseline ($2^{21}$) \\
+4 & \texttt{Shared4D\_ImplicitY} & 345,226 & 86,307 & 2,742.6\,ms & 1,239,836 & 309,959 & 35.14\,s & $-44.87\% / -43.38\%$ & $-0.62\% / -0.62\%$ \\
+4 & \textbf{\texttt{RLC\_GLV64\_Single4D} ($K{=}4$ Win)} & \textbf{333,373} & \textbf{83,343} & 2,668.3\,ms & \textbf{1,178,162} & \textbf{294,541} & 33.12\,s & \textbf{$-46.76\% / -46.20\%$} & \textbf{$-4.03\% / -5.56\%$} \\
+\midrule
+8 & \texttt{Baseline\_Complete} & 1,174,022 & 146,753 & 5,162.5\,ms & 4,114,674 & 514,334 & 41.08\,s & Baseline ($2^{22}$) & $+88.6\% / +84.5\%$ \\
+8 & \texttt{Baseline\_Incomplete} & 622,494 & 77,812 & 2,896.6\,ms & 2,230,163 & 278,770 & 38.82\,s & $-46.98\% / -45.80\%$ & Baseline ($2^{22}$!) \\
+8 & \texttt{Shared4D\_ImplicitY} & 617,274 & 77,159 & 2,813.9\,ms & 2,210,984 & 276,373 & 37.34\,s & $-47.42\% / -46.27\%$ & $-0.84\% / -0.86\%$ \\
+8 & \textbf{\texttt{RLC\_GLV64\_Single4D} ($K{=}8$ Champ)} & \textbf{498,611} & \textbf{62,326} & \textbf{1,886.3\,ms} & \textbf{1,663,094} & \textbf{207,887} & \textbf{19.04\,s} & \textbf{$-57.53\% / -59.58\%$} & \textbf{$-19.90\% / -25.43\%$} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.88]
+% Left panel: R1CS constraints vs K
+\begin{scope}[xshift=0cm]
+  \draw[->,thick] (0,0) -- (6.2,0) node[right,font=\footnotesize] {$K$};
+  \draw[->,thick] (0,0) -- (0,4.2) node[above,font=\footnotesize] {R1CS ($\times 10^5$)};
+  \foreach \y/\lbl in {0.66/2, 1.33/4, 2.0/6, 2.66/8, 3.33/10, 4.0/12} {
+    \draw[gray!30,dashed] (0,\y) -- (6.0,\y);
+    \draw (-0.08,\y) -- (0.08,\y) node[left,xshift=-4pt,font=\scriptsize] {\lbl};
+  }
+  \foreach \x/\k in {0.8/1, 2.2/2, 3.8/4, 5.6/8} {
+    \draw (\x,-0.08) -- (\x,0.08) node[below,yshift=-4pt,font=\scriptsize] {\k};
+  }
+  % Scale: y = val / 300000
+  % Baseline Complete: (0.8, 0.618), (2.2, 1.162), (3.8, 2.087), (5.6, 3.913)
+  \draw[accentred,thick,mark=square*] plot coordinates {(0.8,0.618) (2.2,1.162) (3.8,2.087) (5.6,3.913)};
+  \foreach \x/\y in {0.8/0.618, 2.2/1.162, 3.8/2.087, 5.6/3.913} \fill[accentred] (\x,\y) circle (2.2pt);
+  % Baseline Incomplete: (0.8, 0.346), (2.2, 0.616), (3.8, 1.158), (5.6, 2.075)
+  \draw[accentamber,thick,dashed] plot coordinates {(0.8,0.346) (2.2,0.616) (3.8,1.158) (5.6,2.075)};
+  \foreach \x/\y in {0.8/0.346, 2.2/0.616, 3.8/1.158, 5.6/2.075} \fill[accentamber] (\x,\y) circle (2.2pt);
+  % RLC_GLV64_Single4D: (2.2, 0.820), (3.8, 1.111), (5.6, 1.662)
+  \draw[accentteal,very thick] plot coordinates {(2.2,0.820) (3.8,1.111) (5.6,1.662)};
+  \foreach \x/\y in {2.2/0.820, 3.8/1.111, 5.6/1.662} \fill[accentteal] (\x,\y) circle (2.6pt);
+  \node[font=\scriptsize,accentred,left] at (5.45,3.88) {Complete (1.17M)};
+  \node[font=\scriptsize,accentamber,above left] at (5.55,2.14) {Incomplete (622k)};
+  \node[font=\scriptsize\bfseries,accentteal,below right] at (3.55,1.05) {RLC-GLV64 (499k)};
+  \node[font=\footnotesize\bfseries] at (3.0,-0.80) {(a) Groth16 R1CS Scaling};
+\end{scope}
+
+% Right panel: PLONK SCS constraints at K=8 showing 2^21 FFT threshold
+\begin{scope}[xshift=8.0cm]
+  \draw[->,thick] (0,0) -- (6.5,0) node[right,font=\scriptsize] {Variant};
+  \draw[->,thick] (0,0) -- (0,4.2) node[above,font=\footnotesize] {PLONK SCS ($\times 10^6$)};
+  % Scale: y = val / 1100000
+  \foreach \y/\lbl in {0.909/1.0, 1.818/2.0, 2.727/3.0, 3.636/4.0} {
+    \draw[gray!25,dashed] (0,\y) -- (6.3,\y);
+    \draw (-0.08,\y) -- (0.08,\y) node[left,xshift=-4pt,font=\scriptsize] {\lbl};
+  }
+  % 2^21 = 2,097,152 -> y = 1.906
+  \draw[accentblue,thick,densely dotted] (0,1.906) -- (6.3,1.906);
+  \node[font=\scriptsize\bfseries,accentblue,above right,fill=white,inner sep=1pt] at (3.55,2.62) {$2^{21}$ FFT limit (2.097M)};
+  \draw[->,accentblue,thin] (4.8,2.60) -- (4.5,1.95);
+  % Bars: Complete 4.115M (3.74), Incomplete 2.230M (2.027), Shared4D 2.211M (2.010), RLC 1.663M (1.512)
+  \fill[accentred!75] (0.4,0) rectangle (1.3,3.74);
+  \node[font=\scriptsize,above] at (0.85,3.74) {4.11M};
+  \node[font=\scriptsize] at (0.85,-0.28) {Compl.};
+
+  \fill[accentamber!80] (1.9,0) rectangle (2.8,2.027);
+  \node[font=\scriptsize,above] at (2.35,2.027) {2.23M};
+  \node[font=\scriptsize] at (2.35,-0.28) {Incompl.};
+
+  \fill[accentblue!70] (3.35,0) rectangle (4.25,2.010);
+  \node[font=\scriptsize,above] at (3.80,2.010) {2.21M};
+  \node[font=\scriptsize] at (3.72,-0.28) {Shared4D};
+
+  \fill[accentteal!85] (5.05,0) rectangle (5.95,1.512);
+  \node[font=\scriptsize\bfseries,accentteal,above] at (5.50,1.512) {1.66M};
+  \node[font=\scriptsize\bfseries,accentteal] at (5.55,-0.28) {RLC-GLV64};
+
+  \node[font=\footnotesize\bfseries] at (3.25,-0.80) {(b) $K{=}8$ PLONK FFT Domain Drop ($2^{22}\!\to\!2^{21}$)};
+\end{scope}
+\end{tikzpicture}
+\caption{\plume{} scaling across $K=1,2,4,8$ on \bn{}. At $K=4$, \texttt{RLC\_GLV64\_Single4D} crosses below both \texttt{Baseline\_Incomplete} and \texttt{Shared4D\_ImplicitY}; at $K=8$, it is the \emph{only} circuit remaining below the $2^{21}$ PLONK FFT threshold, cutting PLONK proving time from 41.08\,s (Complete) / 38.82\,s (Incomplete) to \textbf{19.04\,s} (2.16$\times$ / 2.04$\times$ speedup).}
+\label{fig:scaling}
+\end{figure}
+
+\paragraph{Honest Crossover Analysis.}
+For $K \in \{1,2\}$, deterministic \texttt{Shared4D\_ImplicitY} is optimal ($184{,}582$ R1CS at $K=2$), since the two 64-step RLC loops incur a fixed baseline overhead. The crossover occurs cleanly at \textbf{$K=4$}, where \texttt{RLC\_GLV64\_Single4D} (333,373 R1CS / 1,178,162 PLONK) beats both \texttt{Shared4D\_ImplicitY} and \gnark{} \texttt{Baseline\_Incomplete} ($-4.03\%$ R1CS / $-5.56\%$ PLONK). At \textbf{$K=8$}, the per-nullifier cost collapses to \textbf{62,326 R1CS} ($-57.53\%$ vs.\ Complete, $-19.90\%$ vs.\ Incomplete) and \textbf{207,887 PLONK} ($-59.58\%$ vs.\ Complete, $-25.43\%$ vs.\ Incomplete), delivering \textbf{2.74$\times$ faster Groth16 proving} (1.89\,s vs.\ 5.16\,s) and \textbf{2.16$\times$ faster PLONK proving} (19.04\,s vs.\ 41.08\,s).
+
+% =============================================================================
+\section{Universal Five-Curve $j=0$ Arithmetic and Hash-to-Curve}
+\label{sec:h2c}
+% =============================================================================
+
+All five flagship elliptic curves in modern zero-knowledge and blockchain infrastructure have short Weierstrass form $E_B : y^2 = x^3 + B$ with $j$-invariant $0$ and prime base field $p \equiv 1 \pmod 3$: \secp{} ($B=7$), \bn{} ($B=3$), \bls{} ($B=4$), \texttt{Pallas} ($B=5$), and \texttt{Vesta} ($B=5$).
+
+\subsection{Exact $y$-Only Doubling Correction and Five-Formula Emulated Comparison}
+Prior folklore occasionally cites $(y^4 - 18By^2 - 27B^2)/(8y(y^2-B))$ for $y(2P)$ on $y^2 = x^3 + B$. Direct algebraic derivation refutes this candidate: on \bn{} ($B=3$) at $P = (1,2)$, the true doubled point is $2P = (-23/16, -11/64)$, whereas the candidate evaluates to $-443/16 \neq -11/64$. Eliminating $x^3 = y^2 - B$ from the affine tangent $\lambda = 3x^2/(2y)$ yields the exact, Lean~4-proven identities:
+\begin{equation}
+    x(2P) \;=\; \frac{x(y^2 - 9B)}{4y^2}, \qquad
+    y(2P) \;=\; \frac{y^4 + 18By^2 - 27B^2}{8y^3},
+    \label{eq:yonly-double}
+\end{equation}
+which evaluates to $(16 + 216 - 243)/64 = -11/64$ at $P=(1,2)$.
+
+We benchmarked five $j=0$ point primitives on emulated 4$\times$64-bit \secp{} $\Fp$ inside \gnark{}~\texttt{v0.16.5} (Table~\ref{tab:j0arith}). While $y$-only $[\sqrt{-3}]$ (1,084 R1CS/step) and $y$-only $[2]P$ (1,089 R1CS/step) have the lowest single-step cost, they cannot perform general point addition $P+Q$. Among general $(x,y)$ primitives, \textbf{direct $j=0$ affine tripling ($[3]P$)} achieves \textbf{1,013.3 R1CS/bit} (1,606 R1CS for $\log_2 3 \approx 1.585$ bits) and \textbf{4,089.1 PLONK/bit}, saving \textbf{$-14.8\%$ R1CS/bit} ($-12.8\%$ PLONK/bit) over standard affine doubling (1,189 R1CS/bit). Conversely, chord-$t$ doubling ($t = y - \lambda x$) with cubic check $x^2 x_3 = t^2 - B$ incurs $+44.8\%$ R1CS overhead (1,722 R1CS) because splitting $\lambda(x-x_3)$ prevents single-product fusion.
+
+\begin{table}[t]
+\centering
+\caption{Emulated \secp{} $\Fp$ (4$\times$64-bit over \bn{}) benchmark of five $j=0$ primitives in \gnark{}~\texttt{v0.16.5}.}
+\label{tab:j0arith}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrlc@{}}
+\toprule
+\textbf{$j=0$ Primitive (Emulated \secp{} $\Fp$)} & \textbf{Bits/Step} & \textbf{R1CS} & \textbf{R1CS/Bit} & \textbf{PLONK} & \textbf{PLONK/Bit} & \textbf{vs.\ $[2]P$ (R1CS/Bit)} & \textbf{Gen.\ Add?} \\
+\midrule
+Standard $j=0$ Affine Doubling ($[2]P$) & 1.000 & 1,189 & 1,189.0 & 4,692 & 4,692.0 & Baseline & Yes \\
+Chord-$t$ + Cubic ($x^2 x_3 = t^2 - B$) & 1.000 & 1,722 & 1,722.0 & 6,941 & 6,941.0 & $+44.8\%$ (Killed) & Yes \\
+Direct $y$-Only $[\sqrt{-3}]$ Endomorphism & 0.792 & \textbf{1,084} & 1,367.9 & \textbf{4,236} & 5,345.2 & $+15.0\%$/bit & No \\
+$y$-Only Doubling $y(2P)$ (Eq.~\ref{eq:yonly-double}) & 1.000 & 1,089 & 1,089.0 & 4,248 & 4,248.0 & $-8.4\%$ & No \\
+\textbf{Direct $j=0$ Affine Tripling ($[3]P$)} & \textbf{1.585} & 1,606 & \textbf{1,013.3} & 6,481 & \textbf{4,089.1} & \textbf{$-14.8\%$ (Best Gen.)} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Kernel-Shifted V\'elu 3-Isogeny Template and Cubic-Residue Obstruction}
+Simplified SWU (SSWU)~\cite{wahby2019fast,rfc9380} requires $A' B' \neq 0$, so $j=0$ curves require an isogenous curve $E'$ with $A'\neq 0$. A degree-3 $\Fp$-rational V\'elu isogeny~\cite{velu1971isogenies} into $E: y^2 = x^3 + B$ exists \emph{if and only if} $-4B$ is a cubic residue in $\Fp$, i.e., $\exists x_0 \in \Fp$ with $x_0^3 \equiv -4B \pmod p$. Shifting by the kernel $x$-coordinate $s = x' + 3x_0$ yields a universal low-degree map:
+\begin{equation}
+    E' : y'^2 = x'^3 - 30 x_0^2 x' + 253 B \xrightarrow{\;\phi_3\;} E : y^2 = x^3 + B,
+\end{equation}
+\begin{equation}
+    w = s^{-1}, \qquad 9x = s - 3x_0 - 6x_0^2 w + 4B w^2, \qquad 27y = y'\big(1 + 6x_0^2 w^2 - 8B w^3\big).
+\end{equation}
+This classifies the five major ZK curves cleanly into two classes (Table~\ref{tab:h2c}):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+    \item \textbf{Class I ($-4B$ is a cube $\implies$ Unified V\'elu 3-Isogeny Template):} \secp{} (7,058 R1CS), \texttt{Pallas} (7,107 R1CS), and \texttt{Vesta} (7,107 R1CS).
+    \item \textbf{Class II (Cubic-Residue Obstruction $\implies$ No $\Fp$-rational 3-isogeny):} \bn{} ($-4B = -12$ is a non-cube $\implies$ RFC~9380 SVDW~\cite{brier2010efficient}, 6,406 R1CS) and \bls{} ($-4B = -16$ is a non-cube $\implies$ RFC~9380 SSWU + 11-isogeny, 21,231 R1CS).
+\end{itemize}
+All five curves passed live Groth16 and PLONK \texttt{Compile + Setup + Prove + Verify} (\textbf{10/10 PASS}), with \bn{} and \bls{} outputs verified bit-exact against \texttt{gnark-crypto}'s \texttt{MapToCurve1}/\texttt{G1Isogeny}.
+
+\begin{table}[t]
+\centering
+\caption{Universal five-curve $j=0$ Hash-to-Curve results on \bn{} (10/10 Groth16 + PLONK verified).}
+\label{tab:h2c}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrcrrrrrc@{}}
+\toprule
+\textbf{Curve} & $B$ & \textbf{Bits / Limbs} & \textbf{$-4B$ Cube?} & \textbf{RFC 9380 Method} & \textbf{R1CS} & \textbf{G16 Prove} & \textbf{PLONK} & \textbf{PLONK Prove} & \textbf{Pass} \\
+\midrule
+\secp{} & 7 & 256 / 4 & Yes & SSWU + V\'elu 3-Iso ($Z{=}-11$) & 7,058 & 41.7\,ms & 23,773 & 367.2\,ms & 2/2 \\
+\bn{} & 3 & 254 / 4 & No & RFC 9380 SVDW ($Z{=}1$) & \textbf{6,406} & 42.2\,ms & \textbf{20,992} & 361.3\,ms & 2/2 \\
+\bls{} & 4 & 381 / 6 & No & SSWU + V\'elu 11-Iso ($Z{=}11$) & 21,231 & 117.0\,ms & 75,067 & 1,331.6\,ms & 2/2 \\
+\texttt{Pallas} & 5 & 255 / 4 & Yes & SSWU + V\'elu 3-Iso ($Z{=}-13$) & 7,107 & 43.8\,ms & 23,927 & 369.3\,ms & 2/2 \\
+\texttt{Vesta} & 5 & 255 / 4 & Yes & SSWU + V\'elu 3-Iso ($Z{=}-13$) & 7,107 & 45.2\,ms & 23,927 & 343.5\,ms & 2/2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Negative Results and Scientific Kill-Switch Log}
+In keeping with empirical rigor, we document four hypotheses tested and explicitly rejected during experimentation:
+(i)~the $y$-only doubling candidate $(y^4 - 18By^2 - 27B^2)/(8y(y^2-B))$ was refuted by counterexample and corrected to Eq.~\eqref{eq:yonly-double};
+(ii)~chord-$t$ doubling with cubic certificate ($+44.8\%$ emulated R1CS) was killed as strictly inferior to standard affine doubling;
+(iii)~a 0-division 6D 88-bit Fake-GLV ECDSA circuit (\texttt{MultiRationalReconstructExt}) measured 200,671 R1CS / 742,379 PLONK, losing decisively to our 4D+Comb architecture because pulling fixed-base $G$ out of the cheap Comb table incurs 176 extra dynamic additions; and
+(iv)~a single-congruence 6D 44-bit lattice for ECDSA was mathematically rejected as \emph{unsound} (a single congruence $A+B'+C'\equiv 0\pmod n$ fails to enforce independent relations $B=-Au_1$ and $C=-Au_2$; sound 6D requires two congruences with determinant $n^2$, forcing $n^{1/3}\approx 86$-bit coordinates).
+
+% =============================================================================
+\section{Formal Verification in Pure \texttt{Lean 4.36.0}}
+\label{sec:lean}
+% =============================================================================
+
+All core mathematical invariants underlying both our CVE-hardened ECDSA / \plume{} suite and the universal five-curve $j=0$ framework are formally verified in pure \texttt{Lean~4.36.0}~\cite{demoura2021lean4} with \textbf{zero Mathlib dependency}, \textbf{zero \texttt{sorry}}, \textbf{zero \texttt{admit}}, \textbf{zero \texttt{native\_decide}}, and \textbf{zero custom axioms}, audited programmatically via \texttt{\#print axioms} in \texttt{AuditAxioms.lean}. Across the repository's hardened proof artifact (\texttt{lean4/HardenedJ0BatchPlume.lean}, \textbf{24 public theorems}, 8 with literally \emph{zero} axioms) and its companion universal $j=0$ algebraic suite (\textbf{25 public theorems}), \textbf{49 public theorems} are kernel-checked (Table~\ref{tab:lean}).
+
+\begin{table}[t]
+\centering
+\caption{Summary of pure \texttt{Lean 4.36.0} machine-checked theorems (zero Mathlib, 0 \texttt{sorry}, 0 custom axioms).}
+\label{tab:lean}
+\scriptsize
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.25\textwidth}c>{\RaggedRight\arraybackslash}p{0.63\textwidth}@{}}
+\toprule
+\textbf{Theorem Group} & \textbf{Count} & \textbf{Key Kernel-Verified Theorems} \\
+\midrule
+CVE-2025-57801 Low-$S$, Anti-Wrap-Around \& GHSA & 9 & \texttt{secp256k1\_low\_s\_uniqueness}, \texttt{cve\_2025\_57801\_nonreduced\_rejected}, \texttt{canonical\_rx\_overflow\_bijection\_forward}, \texttt{canonical\_rx\_overflow\_no\_wrap\_unique}, \texttt{j0\_ghsa\_origin\_off\_curve} \\
+\addlinespace[2pt]
+\secp{} 2D GLV Lattice \& $2^{128}$ Injectivity & 5 & \texttt{secp256k1\_glv\_basis\_certificate} ($\det = n$), \texttt{secp256k1\_glv\_short\_vector\_trivial}, \texttt{fake\_glv\_4d\_denominator\_nonzero}, \texttt{glv\_rlc\_odd\_challenge\_injective} \\
+\addlinespace[2pt]
+Shared-$sk$ \& GLV-RLC \plume{} & 5 & \texttt{fake\_glv\_4d\_shared\_sk\_pair\_iff}, \texttt{batch\_plume\_shared\_sk\_all\_k\_iff}, \texttt{batch\_plume\_rlc\_completeness}, \texttt{batch\_plume\_rlc\_unique\_bad\_challenge}, \texttt{balanced\_signed\_loop\_odd\_weight\_identity} \\
+\addlinespace[2pt]
+Cubic-Residue Obstruction (\texttt{Nat.pow}) & 5 & \texttt{bn254\_neg4B\_cubic\_obstruction} ($254$-bit \texttt{Nat.pow}), \texttt{bls12\_381\_neg4B\_cubic\_obstruction} ($381$-bit \texttt{Nat.pow}), \texttt{secp256k1\_neg4B\_cubic\_residue\_cert} (\texttt{rfl}) \\
+\addlinespace[2pt]
+Universal 5-Curve $j=0$ Algebraic Suite & 25 & \texttt{all\_five\_major\_zk\_curves\_j0}, \texttt{y\_only\_double\_y\_identity}, \texttt{y\_only\_double\_wrong\_candidate\_refuted}, \texttt{affine\_triple\_slope2\_identity}, \texttt{universal\_j0\_velu\_3isogeny\_identity} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Zero-Axiom Exponentiation Certificates for 254-Bit and 381-Bit Primes.}
+To prove that $-12$ is a cubic non-residue modulo the 254-bit \bn{} prime $p_{\mathrm{BN}}$ and $-16$ is a cubic non-residue modulo the 381-bit \bls{} prime $p_{\mathrm{BLS}}$ directly on standard \texttt{Nat.pow} without blowing up the kernel, we define an $O(L)$-step binary square-and-multiply trace checker \texttt{verifyPowChain} and prove its soundness lemma \texttt{verifyPowChain\_sound} by induction. The kernel checks the witness trace in \texttt{CubicCertData.lean} by pure definitional reduction (\texttt{rfl}) and deduces $(-4B)^{(p-1)/3} \bmod p \neq 1$ cleanly in under two seconds.
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% =============================================================================
+
+We demonstrated that rigorous security hardening of non-native \secp{} circuits against \texttt{CVE-2025-57801} and \texttt{GHSA-7fx8-hmgc-82jp} is virtually free ($+0.78\%$ PLONK overhead on Explicit-$Y$), and when paired with $j=0$ implicit-$y$ arithmetic achieves a new record of \textbf{101,429 R1CS / 396,564 PLONK} (3.44$\times$ faster PLONK proving than \gnark{} Complete) while rejecting 8/8 adversarial attacks. For multi-nullifier deterministic signatures, our original \textbf{Poseidon2 128-bit Odd-Weight GLV-RLC \plume{}} construction scales to $K=8$ at \textbf{498,611 R1CS} (62,326/nullifier, $-57.53\%$ vs.\ Complete, $-19.90\%$ vs.\ Incomplete) and \textbf{1,663,094 PLONK} (staying under the $2^{21}$ FFT threshold for a 2.16$\times$ PLONK speedup), backed by universal five-curve $j=0$ H2C circuits and 49 pure \texttt{Lean~4.36.0} machine-checked theorems. All Go circuits, adversarial tests, Lean~4 proofs, and reproducible benchmark data are publicly packaged in the companion artifact.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
