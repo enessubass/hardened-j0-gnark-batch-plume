@@ -42,6 +42,7 @@
 
 \author{Enes Subas\\
   \small Independent Cryptography Researcher\\
+  \small\texttt{enessubass@gmail.com}\\
   \small\url{https://github.com/enessubass/hardened-j0-gnark-batch-plume}}
 
 \date{December 2026}
@@ -125,6 +126,21 @@ Our hardened circuit \texttt{ECDSA4DHardenedCircuit} enforces five complete, com
     \item \textbf{Safe Division Denominator:} Before dividing $m/s$ and $r/s$, we form $s_{\mathrm{safe}} = \mathsf{Select}(z_s, 1, s)$, ensuring an adversarial $s = 0$ witness fails cleanly on the explicit constraint $z_s = 0$ rather than triggering an unguarded hint panic.
     \item \textbf{Explicit Chord Non-Collision and 4D Denominator Soundness:} Before computing $P_2 = R - P_1$, we enforce $P_1.x \neq R.x$ (guaranteeing $P_2 \neq \mathcal{O}$). Inside 4D Fake-GLV~\cite{eagen2025fakeglv4d}, we constrain $(v_1, v_2) \neq (0,0)$ via $\texttt{IsZero}(v_1)\cdot\texttt{IsZero}(v_2) = 0$ with 65-bit range checks $|u_i|,|v_i| < 2^{65}$ and an independent compile-time offset point $H_{\mathrm{off}}$ (\texttt{x = 0x13370001+...}) with unknown discrete log relative to $G$. By the \secp{} 2D GLV lattice lower bound (Theorem~13 in Lean~4), $v_1 + \lambda v_2 \not\equiv 0 \pmod n$ unconditionally.
 \end{enumerate}
+
+\begin{theorem}[Soundness of Five-Layer Hardened Low-$S$ ECDSA and Bijective Anti-Wrap-Around]
+\label{thm:cve-hardening}
+Let $p$ and $n$ be the \secp{} base and scalar primes ($n < p < 2n$, $p - n = \texttt{0x14551231950B75FC4402DA1722FC9BAEF} < n$). Under the five constraints above:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+    \item \textbf{\texttt{CVE-2025-57801} and Low-$S$ Uniqueness:} No non-reduced 4-limb encoding $s' = s + k\cdot n$ ($k \ge 1$) satisfies $0 < s' \le n - 1$, and in Low-$S$ mode ($0 < s \le (n-1)/2$) at most one element of $\{s, n - s\}$ is accepted for any $s \in [1, n-1]$.
+    \item \textbf{Exact $R.x$ Bijection:} The map $(r, b_{\mathrm{ov}}) \mapsto r + b_{\mathrm{ov}} n$ is a bijection between $\{(r, b_{\mathrm{ov}}) \in \ZZ \times \{0,1\} : 0 < r \le n-1 \text{ if } b_{\mathrm{ov}}=0,\; 0 < r \le p-n-1 \text{ if } b_{\mathrm{ov}}=1\}$ and $\{x \in [1, p-1] : x \neq n\}$, with zero wrap-around modulo $p$.
+    \item \textbf{\texttt{GHSA-7fx8-hmgc-82jp} Origin Rejection and 4D Denominator Non-Vanishing:} On $E_B: y^2 = x^3 + B$ with $B \not\equiv 0 \pmod p$, the origin $(0,0)$ never satisfies \texttt{assertOnCurve}. Moreover, for any $(v_1, v_2) \in \ZZ^2 \setminus \{(0,0)\}$ with $|v_1|, |v_2| < 2^{65}$, $v_1 + \lambda v_2 \not\equiv 0 \pmod n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Any non-reduced encoding $s' = s + k n$ with $s \ge 0, k \ge 1$ satisfies $s' \ge n > n-1$, violating \texttt{AssertIsLessOrEqual}$(s', U_s)$ for both $U_s = n-1$ and $U_s = (n-1)/2$. For Low-$S$ uniqueness, if both $s \le (n-1)/2$ and $n - s \le (n-1)/2$, summing gives $n \le n-1$, a contradiction.
+(2) If $b_{\mathrm{ov}} = 0$, then $r + 0\cdot n = r \in [1, n-1] \subset [1, p-1]$. If $b_{\mathrm{ov}} = 1$, then $1 \le r \le p - n - 1$ implies $n + 1 \le r + n \le p - 1 < p$, so $r + b_{\mathrm{ov}} n \bmod p = r + b_{\mathrm{ov}} n$ with zero wrap-around, and the two images $[1, n-1]$ and $[n+1, p-1]$ partition $\{x \in [1, p-1] : x \neq n\}$ disjointly; given any $x$ in this set, $b_{\mathrm{ov}} = \mathbf{1}[x > n]$ and $r = x - b_{\mathrm{ov}} n$ uniquely invert the map.
+(3) Substituting $(x,y)=(0,0)$ into $y^2 - x^3 - B \equiv 0 \pmod p$ yields $-B \equiv 0 \pmod p$, impossible since $B = 7 \not\equiv 0 \pmod p$. Finally, suppose $v_1 + \lambda v_2 \equiv 0 \pmod n$ with $|v_1|,|v_2| < 2^{65}$. Using the \secp{} 2D GLV lattice basis $\{(a_1, b_1), (a_2, b_2)\}$ satisfying $a_i + \lambda b_i \equiv 0 \pmod n$, $a_1 b_2 - a_2 b_1 = n$, and $\max(|a_i|,|b_i|) < 4\times 10^{38}$, the cross-products $v_1 b_i - v_2 a_i$ satisfy $v_1 b_i - v_2 a_i \equiv -\lambda v_2 b_i - v_2 a_i = -v_2(a_i + \lambda b_i) \equiv 0 \pmod n$. Yet $|v_1 b_i - v_2 a_i| < 2\cdot 2^{65}\cdot 4\times 10^{38} < 3\times 10^{58} < n \approx 1.15\times 10^{77}$, forcing $v_1 b_i - v_2 a_i = 0$ for $i \in \{1,2\}$. Since $\det\bigl(\begin{smallmatrix}b_1 & -a_1 \\ b_2 & -a_2\end{smallmatrix}\bigr) = n \neq 0$, this forces $(v_1, v_2) = (0,0)$, contradicting $(v_1, v_2) \neq (0,0)$.
+\end{proof}
 
 \subsection{Hardening Overhead, Implicit-$Y$ Record, and 8/8 Adversarial Soundness}
 Table~\ref{tab:ecdsa} reports live \gnark{}~\texttt{v0.16.5} benchmarks on \bn{} (Groth16 R1CS and PLONK SCS, full \texttt{Compile + Setup + Prove + Verify}). On Explicit-$Y$, full CVE+GHSA+Low-$S$ hardening adds only \textbf{$+3{,}653$ PLONK constraints ($+0.78\%$, $<1\%$)} and $+1{,}896$ R1CS constraints ($+1.59\%$) relative to the unhardened circuit. Replacing explicit-$y$ double-and-add with our guarded $j=0$ implicit-$y$ accumulator (\texttt{implicitDoubleAnd\-AddGuarded}, using degree-3 \texttt{AssertEvalIsZero} on $2\lambda_D\lambda(x_T-x) - 2\lambda_D y_T - 3x^2 = 0$) drops the fully hardened Low-$S$ verifier to \textbf{101,429 R1CS} and \textbf{396,564 PLONK}---a net \textbf{$-15.02\%$ reduction} compared to the \emph{unhardened} circuit, \textbf{$-44.74\%$ R1CS} vs.\ \gnark{} Complete, \textbf{$-33.88\%$ R1CS} vs.\ \gnark{} Incomplete, and a \textbf{3.44$\times$ PLONK proving speedup} (5.07\,s vs.\ 17.45\,s) because 396,564 sits comfortably below the $2^{19} = 524{,}288$ FFT threshold (whereas \gnark{} Complete at 687,273 and Incomplete at 566,166 both spill into $2^{20}$).
@@ -210,8 +226,14 @@ On \secp{}, the challenge map $(\alpha, \beta) \mapsto (2\alpha + 1) + \lambda(2
     \Pr\big[ N_{\mathrm{agg}} = [sk] H_{\mathrm{agg}} \big] \;\le\; 2^{-128}.
 \end{equation}
 \end{theorem}
-\begin{proof}[Proof Sketch (Machine-Checked in Lean~4, Theorems~12, 14, 17, 18)]
-Suppose $(2\alpha_1+1)+\lambda(2\beta_1+1) \equiv (2\alpha_2+1)+\lambda(2\beta_2+1) \pmod n$. Setting $\Delta_a = 2(\alpha_1-\alpha_2)$ and $\Delta_b = 2(\beta_1-\beta_2)$, we have $|\Delta_a|, |\Delta_b| < 2^{65} < 2^{66}$ and $\Delta_a + \lambda \Delta_b \equiv 0 \pmod n$. Using the exact 2D GLV lattice basis $\{(a_1, b_1), (a_2, b_2)\}$ of \secp{} ($\det = a_1 b_2 - a_2 b_1 = n$, $\max(|a_i|,|b_i|) < 4\times 10^{38}$), both $\Delta_a b_i - \Delta_b a_i$ are multiples of $n$ of magnitude strictly smaller than $2\cdot 2^{66}\cdot 4\times 10^{38} < n$, hence zero; non-vanishing determinant forces $\Delta_a = \Delta_b = 0$, proving injectivity. Now let $D_i = N_i - [sk]H_i$. If $D_j \neq \mathcal{O}$ for some $j \ge 1$, conditioning on all $\gamma_i$ ($i \neq j$) yields a linear equation $\mathrm{rest} + [\gamma_j] D_j = \mathcal{O}$ with prime group order $n$, which has at most one solution $\gamma_j \in \Fr$. By injectivity of $\mathcal{C}$, at most one pair $(\alpha_j,\beta_j) \in [0,2^{64})^2$ hits that solution (probability $\le 2^{-128}$). If $D_0 \neq \mathcal{O}$ while all $D_{j\ge 1} = \mathcal{O}$, then $N_{\mathrm{agg}} - [sk]H_{\mathrm{agg}} = D_0 \neq \mathcal{O}$ with probability~1.
+\begin{proof}
+First, suppose $(2\alpha_1+1)+\lambda(2\beta_1+1) \equiv (2\alpha_2+1)+\lambda(2\beta_2+1) \pmod n$ for $(\alpha_1,\beta_1),(\alpha_2,\beta_2) \in [0,2^{64})^2$. Setting $\Delta_a = 2(\alpha_1-\alpha_2)$ and $\Delta_b = 2(\beta_1-\beta_2)$, we have $|\Delta_a|, |\Delta_b| \le 2(2^{64}-1) < 2^{65}$ and $\Delta_a + \lambda \Delta_b \equiv 0 \pmod n$. Applying the identical 2D GLV lattice lower bound from the proof of Theorem~\ref{thm:cve-hardening}(3) yields $|\Delta_a b_i - \Delta_b a_i| < 2\cdot 2^{65}\cdot 4\times 10^{38} < n$, forcing $\Delta_a b_i - \Delta_b a_i = 0$ for $i \in \{1,2\}$ and hence $\Delta_a = \Delta_b = 0$, so $(\alpha_1,\beta_1) = (\alpha_2,\beta_2)$. Therefore $|\mathcal{C}| = 2^{128}$.
+
+Second, let $D_i = N_i - [sk]H_i \in E(\Fp)$ for $i = 0,\dots,K-1$. By linearity of scalar multiplication,
+\[
+    N_{\mathrm{agg}} - [sk]H_{\mathrm{agg}} \;=\; D_0 + \sum_{i=1}^{K-1} [\gamma_i] D_i.
+\]
+Suppose there exists an index $j$ with $D_j \neq \mathcal{O}$. Because the Poseidon2 Fiat--Shamir transcript absorbs $(PK, H_0,\dots,H_{K-1}, N_0,\dots,N_{K-1})$ before deriving $(\alpha_1,\beta_1,\dots,\alpha_{K-1},\beta_{K-1})$, all points $D_i$ are fixed prior to the random oracle responses. If $D_j = \mathcal{O}$ for all $j \ge 1$ while $D_0 \neq \mathcal{O}$, then $N_{\mathrm{agg}} - [sk]H_{\mathrm{agg}} = D_0 \neq \mathcal{O}$ deterministically (probability~$0$). Otherwise, pick any $j \ge 1$ with $D_j \neq \mathcal{O}$ and condition on all $\gamma_i$ for $i \neq j$. Setting $R_{-j} = D_0 + \sum_{i \neq j} [\gamma_i] D_i$, the event $N_{\mathrm{agg}} = [sk]H_{\mathrm{agg}}$ is equivalent to $[\gamma_j] D_j = -R_{-j}$. Since $E(\Fp)$ has prime order $n$ and $D_j \neq \mathcal{O}$, $D_j$ generates $E(\Fp)$, so there is a unique scalar $\gamma^* \in \Fr$ solving $[\gamma^*] D_j = -R_{-j}$. By injectivity of $(\alpha_j, \beta_j) \mapsto \gamma_j$, at most one of the $2^{128}$ uniformly distributed pairs $(\alpha_j,\beta_j) \in [0,2^{64})^2$ satisfies $\gamma_j = \gamma^*$; hence $\Pr[N_{\mathrm{agg}} = [sk]H_{\mathrm{agg}}] \le 2^{-128}$.
 \end{proof}
 
 \paragraph{2. Zero-$i{=}0$-Correction 64-Step Implicit-$Y$ Balanced Loop and Signed-Table Partitioning.}
@@ -374,6 +396,26 @@ Simplified SWU (SSWU)~\cite{wahby2019fast,rfc9380} requires $A' B' \neq 0$, so $
 \begin{equation}
     w = s^{-1}, \qquad 9x = s - 3x_0 - 6x_0^2 w + 4B w^2, \qquad 27y = y'\big(1 + 6x_0^2 w^2 - 8B w^3\big).
 \end{equation}
+\begin{theorem}[Universal $j=0$ $y$-Only Doubling and Cubic-Residue 3-Isogeny Classification]
+\label{thm:j0-h2c}
+Let $E_B : y^2 = x^3 + B$ over a prime field $\Fp$ with $p \equiv 1 \pmod 3$ and $B \in \Fp^\times$.
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+    \item For every affine point $P = (x,y) \in E_B(\Fp)$ with $y \neq 0$, the doubled point $2P = (x(2P), y(2P))$ satisfies~\eqref{eq:yonly-double}: $x(2P) = \frac{x(y^2 - 9B)}{4y^2}$ and $y(2P) = \frac{y^4 + 18By^2 - 27B^2}{8y^3}$.
+    \item $E_B$ admits a degree-$3$ $\Fp$-rational separable isogeny $\phi_3 : E' \to E_B$ from a curve $E' : y'^2 = x'^3 + A'x' + B'$ with $A' \neq 0$ if and only if $-4B$ is a cubic residue in $\Fp$ (equivalently $(-4B)^{(p-1)/3} \equiv 1 \pmod p$). Consequently, \secp{}, \texttt{Pallas}, and \texttt{Vesta} admit a unified V\'elu 3-isogeny, whereas \bn{} ($-4B = -12$) and \bls{} ($-4B = -16$) do not.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) The tangent slope at $P=(x,y)$ on $y^2 = x^3 + B$ is $\lambda = \frac{3x^2}{2y}$. Using $x^3 = y^2 - B$,
+\[
+    x(2P) = \lambda^2 - 2x = \frac{9x^4 - 8xy^2}{4y^2} = \frac{x(9(y^2-B) - 8y^2)}{4y^2} = \frac{x(y^2 - 9B)}{4y^2},
+\]
+and therefore $x - x(2P) = \frac{x(3y^2 + 9B)}{4y^2}$. Substituting into $y(2P) = \lambda(x - x(2P)) - y$ and again replacing $x^3 = y^2 - B$ gives
+\[
+    y(2P) = \frac{3x^3(3y^2 + 9B) - 8y^4}{8y^3} = \frac{9(y^2-B)(y^2+3B) - 8y^4}{8y^3} = \frac{y^4 + 18By^2 - 27B^2}{8y^3}.
+\]
+(2) A degree-$3$ $\Fp$-rational separable isogeny into $E_B$ corresponds via dual isogeny to an $\Fp$-rational subgroup $K \subset E_B[3]$ of order~$3$, which is uniquely determined by the common $x$-coordinate $x_K \in \Fp$ of its two non-identity points $(x_K, \pm y_K)$. The $3$-division polynomial of $E_B : y^2 = x^3 + B$ is $\psi_3(x) = 3x^4 + 12Bx = 3x(x^3 + 4B)$. The root $x_K = 0$ yields $y_K^2 = B$ and gives the curve $E' : y'^2 = x'^3 - 27B$ (which still has $A' = 0$, unusable for SSWU). Any non-zero root $x_K \in \Fp^\times$ satisfies $x_K^3 = -4B$; hence an $\Fp$-rational $3$-isogeny from a curve with $A' \neq 0$ exists if and only if $-4B$ is a cube in $\Fp^\times$, i.e., $(-4B)^{(p-1)/3} \equiv 1 \pmod p$ by Euler's criterion (since $3 \mid (p-1)$). Direct binary modular exponentiation (formally certified via \texttt{verifyPowChain\_sound} in Lean~4, Section~\ref{sec:lean}) shows $(-12)^{(p_{\mathrm{BN}}-1)/3} \not\equiv 1 \pmod{p_{\mathrm{BN}}}$ and $(-16)^{(p_{\mathrm{BLS}}-1)/3} \not\equiv 1 \pmod{p_{\mathrm{BLS}}}$, proving the obstruction for \bn{} and \bls{}.
+\end{proof}
+
 This classifies the five major ZK curves cleanly into two classes (Table~\ref{tab:h2c}):
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
     \item \textbf{Class I ($-4B$ is a cube $\implies$ Unified V\'elu 3-Isogeny Template):} \secp{} (7,058 R1CS), \texttt{Pallas} (7,107 R1CS), and \texttt{Vesta} (7,107 R1CS).
